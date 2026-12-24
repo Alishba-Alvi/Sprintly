@@ -6,6 +6,7 @@ import type { RootState } from '../app/store';
 import './WorkTiles.css';
 
 const ORDER = ['done', 'in_review', 'in_progress', 'to_do'];
+const KEY = { done: 'Done', in_review: 'In review', in_progress: 'In progress', to_do: 'To do' };
 
 // One tile per issue, read from the boards the project cards already load.
 export function WorkTiles({ projectIds }: { projectIds: string[] }) {
@@ -19,7 +20,13 @@ export function WorkTiles({ projectIds }: { projectIds: string[] }) {
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
 
   return (
-    <div className="tiles">
+    <figure className="work">
+      <figcaption>
+        {issues.length
+          ? `Your issues: ${issues.filter((i) => i.status === 'done').length} of ${issues.length} done`
+          : 'Your issues will appear here as squares'}
+      </figcaption>
+      <div className="tiles">
       {/* newest 36 keeps the banner the same height */}
       {issues.slice(0, 36).map((i, n) => (
         <Link
@@ -33,6 +40,12 @@ export function WorkTiles({ projectIds }: { projectIds: string[] }) {
           {i.status === 'done' && <Check size={13} strokeWidth={3} />}
         </Link>
       ))}
-    </div>
+      </div>
+      <ul className="tile-key">
+        {Object.entries(KEY).map(([status, label]) => (
+          <li key={status}><span className={`swatch tile ${status}`} />{label}</li>
+        ))}
+      </ul>
+    </figure>
   );
 }

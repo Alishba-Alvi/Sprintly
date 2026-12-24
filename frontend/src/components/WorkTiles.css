@@ -1,9 +1,14 @@
 section.hero::after { display: none; }
-.tiles { margin-left: auto; max-width: 260px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.work { margin: 0 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.work figcaption { font-size: 13px; font-weight: 600; color: #f4e4cf; }
+.tile-key { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: #cfaea2; }
+.tile-key li { display: flex; align-items: center; gap: 5px; }
+.tile.swatch { width: 10px; height: 10px; border-radius: 3px; animation: none; transform: none; }
+.tiles { max-width: 260px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .tile { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; border: 1.5px solid rgba(253, 246, 234, 0.35); color: #3d1220; animation: tile-in 0.35s ease-out backwards; transition: transform 0.15s; }
 .tile:hover { transform: translateY(-3px) scale(1.1); }
 .tile.in_progress { border-color: #c96f46; background: #c96f46; }
 .tile.in_review { border-color: #d29a35; background: #d29a35; }
 .tile.done { border-color: #f4e4cf; background: #f4e4cf; }
 @keyframes tile-in { from { opacity: 0; transform: scale(0.4); } }
-@media (max-width: 640px) { .tiles { display: none; } }
+@media (max-width: 640px) { .work { display: none; } }
