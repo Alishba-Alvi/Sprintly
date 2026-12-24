@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../app/store';
-import { ArrowRight, Plus, Search, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Plus, Search } from 'lucide-react';
 import {
   useGetMyProjectsQuery,
   useCreateProjectMutation,
 } from '../app/api';
+import { ProjectCard } from '../components/ProjectCard';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -48,7 +48,7 @@ function ProjectsPage() {
     <div>
       <section className="hero">
         <div>
-          <h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
+          <h1>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
           <p>
             {projects ? `You’re part of ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}.` : 'Loading your projects…'}
           </p>
@@ -134,22 +134,15 @@ function ProjectsPage() {
         {shown && shown.length === 0 && search && <p>No project matches “{search}”.</p>}
 
         <div className="project-grid">
-          {shown?.map((project) => (
-            <Card key={project.id} padding="lg" className="project-card">
-              <span className="monogram">{project.key.slice(0, 2)}</span>
-              <h3>{project.name}</h3>
-              <p>{project.description || 'No description yet.'}</p>
-              <div className="project-actions">
-                <Link to={`/projects/${project.id}/board`}>
-                  Open board <ArrowRight size={15} />
-                </Link>
-                <Link to={`/projects/${project.id}/issues`}>Issues</Link>
-                <Link to={`/projects/${project.id}/members`}>
-                  <Users size={15} /> Members
-                </Link>
-              </div>
-            </Card>
+          {shown?.map((project, index) => (
+            <ProjectCard key={project.id} project={project} index={index} />
           ))}
+          {shown && shown.length > 0 && !search && (
+            <button type="button" className="new-tile" onClick={() => { setShowForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+              <Plus size={28} />
+              Start a new project
+            </button>
+          )}
         </div>
       </div>
     </div>
