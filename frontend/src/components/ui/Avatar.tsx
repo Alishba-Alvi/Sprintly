@@ -1,11 +1,9 @@
 const AVATAR_COLORS = [
-  '#6a5ce0',
-  '#2f7bd6',
-  '#2f9160',
-  '#b8791a',
-  '#c94a3f',
-  '#8367e8',
-  '#3b8fa6',
+  '#7c2438',
+  '#9a4a2a',
+  '#56642f',
+  '#8a5a10',
+  '#6d3a56',
 ];
 
 function hashString(str: string): number {

@@ -27,8 +27,8 @@ export function WorkTiles({ projectIds }: { projectIds: string[] }) {
           : 'Your issues will appear here as squares'}
       </figcaption>
       <div className="tiles">
-      {/* newest 36 keeps the banner the same height */}
-      {issues.slice(0, 36).map((i, n) => (
+      {/* one row keeps the two sides aligned */}
+      {issues.slice(0, 8).map((i, n) => (
         <Link
           key={i.id}
           to={`/projects/${i.projectId}/issues/${i.id}`}
@@ -40,6 +40,7 @@ export function WorkTiles({ projectIds }: { projectIds: string[] }) {
           {i.status === 'done' && <Check size={13} strokeWidth={3} />}
         </Link>
       ))}
+        {issues.length > 8 && <span className="more">+{issues.length - 8}</span>}
       </div>
       <ul className="tile-key">
         {Object.entries(KEY).map(([status, label]) => (
