@@ -8,6 +8,7 @@ import ProjectsPage from './pages/ProjectsPage';
 import MembersPage from './pages/MembersPage';
 import IssuesPage from './pages/IssuesPage';
 import CreateIssuePage from './pages/CreateIssuePage';
+import BoardPage from './pages/BoardPage';
 import IssueDetailPage from './pages/IssueDetailPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -15,6 +16,7 @@ import { AppLayout } from './components/layout/AppLayout';
 import { api } from './app/api';
 import { setCredentials, logout } from './features/auth/authSlice';
 import type { AppDispatch } from './app/store';
+
 
 
 function App() {
@@ -78,6 +80,7 @@ function App() {
             <Route path="/projects/:projectId/issues" element={<IssuesPage />} />
             <Route path="/projects/:projectId/issues/new" element={<CreateIssuePage />} />
             <Route path="/projects/:projectId/issues/:issueId" element={<IssueDetailPage />} />
+            <Route path="/projects/:projectId/board" element={<BoardPage />} />
           </Route>
         </Route>
 

@@ -78,6 +78,11 @@ interface IssueListResponse {
   limit: number
 }
 
+export interface BoardColumn {
+  status: Issue['status']
+  issues: Issue[]
+}
+
 interface ListIssuesParams {
   projectId: string
   status?: string
@@ -238,7 +243,14 @@ const baseQueryWithReauth: BaseQueryFn<
 
 export const api = createApi({
   reducerPath: 'api',
-  tagTypes: ['Project', 'ProjectMember', 'Issue', 'Label', 'Comment', 'Activity'],
+  tagTypes: [
+    'Project',
+    'ProjectMember',
+    'Issue',
+    'Label',
+    'Comment',
+    'Activity',
+  ],
   baseQuery: baseQueryWithReauth,
   endpoints: (builder) => ({
     getHealth: builder.query<{ status: string }, void>({
@@ -391,6 +403,10 @@ export const api = createApi({
         const qs = query.toString()
         return `projects/${projectId}/issues${qs ? `?${qs}` : ''}`
       },
+      providesTags: ['Issue'],
+    }),
+    getBoard: builder.query<BoardColumn[], string>({
+      query: (projectId) => `projects/${projectId}/issues/board`,
       providesTags: ['Issue'],
     }),
     getIssue: builder.query<Issue, { projectId: string; issueId: string }>({
@@ -546,6 +562,7 @@ export const {
   useUpdateMemberRoleMutation,
   useLazySearchUserByEmailQuery,
   useListIssuesQuery,
+  useGetBoardQuery,
   useGetIssueQuery,
   useCreateIssueMutation,
   useUpdateIssueMutation,
