@@ -1,10 +1,10 @@
 # Sprintly
 
-A Jira-like project management tool for small teams: projects, members, issues, comments, and an activity feed. Sprints and a board are next.
+A Jira-like project management tool for small teams: projects, members, issues, a Kanban board, sprints and a backlog, comments, and an activity feed.
 
 **Stack**
 
-- Backend: NestJS, TypeORM, PostgreSQL (TypeORM pinned to 0.3.31)
+- Backend: NestJS, TypeORM, PostgreSQL (TypeORM 1.x)
 - Frontend: React, TypeScript, Vite, Redux Toolkit, RTK Query
 - Email: Resend (verification and invitations)
 
@@ -12,7 +12,7 @@ A Jira-like project management tool for small teams: projects, members, issues, 
 
 ## Status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ### Done
 
@@ -22,7 +22,7 @@ Last updated: 2026-12-24
 - Session persistence on the frontend
 
 **Projects and members**
-- Create and edit projects
+- Create, edit, and archive projects
 - Add, remove, and change the role of members
 - Invitations by email with a token preview and accept flow
 - Guards: project member, project write access, project lead
@@ -36,6 +36,12 @@ Last updated: 2026-12-24
 - Role-based permission gating on the issues pages
 - DB-level CHECK constraints on type, status, priority
 
+**Board, sprints, and backlog**
+- Kanban board with drag and drop between allowed statuses
+- Sprints: create, start, and complete (project lead), one active sprint per project
+- Backlog page for moving issues into and out of sprints
+- Completing a sprint returns unfinished issues to the backlog
+
 **Comments and activity**
 - Comments on issues with edit and delete (edit gated on write permission)
 - Activity feed per issue
@@ -46,14 +52,12 @@ Last updated: 2026-12-24
 - `/projects` (also `/dashboard`)
 - `/projects/:projectId/members`
 - `/projects/:projectId/issues`, `/issues/new`, `/issues/:issueId`
+- `/projects/:projectId/backlog`, `/projects/:projectId/board`
 
 ### Next
 
-1. **Sprints**: `Sprint` entity and migration (name, start and end dates, status), `sprintId` on issues, and endpoints to create, start, and complete a sprint.
-2. **Backlog page**: list unassigned issues and move them into a sprint.
-3. **Board**: columns from the status workflow, drag and drop wired to the existing transition endpoint.
-4. **Tests**: only the default Nest specs exist right now. Start with auth, issue transitions, and permission guards.
-5. **Housekeeping**: `.env.example` and CI.
+1. **Tests**: only the default Nest specs exist right now. Start with auth, issue transitions, sprint actions, and permission guards.
+2. **Housekeeping**: `.env.example` and CI.
 
 ---
 
@@ -125,10 +129,11 @@ npm run dev
 | --- | --- |
 | Auth | `POST /auth/register`, `/login`, `/verify-email`, `/resend-verification`, `/refresh`, `/logout`; `GET /auth/me` |
 | Invitations | `GET /invitations/preview`, `POST /invitations/accept` |
-| Projects | `PATCH /projects/:projectId`; members `GET`, `POST`, `PATCH`, `DELETE /projects/:projectId/members`; `POST /projects/:projectId/invitations` |
+| Projects | `GET`, `POST /projects`; `PATCH`, `DELETE /projects/:projectId` (delete archives); members `GET`, `POST`, `PATCH`, `DELETE /projects/:projectId/members`; `POST /projects/:projectId/invitations` |
 | Users | `GET /users/search` |
 | Labels | `/projects/:projectId/labels` |
-| Issues | `/projects/:projectId/issues` (CRUD); `PATCH /:issueId/transition` |
+| Issues | `/projects/:projectId/issues` (CRUD); `GET /board`; `PATCH /:issueId/transition` |
+| Sprints | `GET`, `POST /projects/:projectId/sprints`; `POST /:sprintId/start`, `/:sprintId/complete` |
 | Comments | `/projects/:projectId/issues/:issueId/comments` |
 | Activity | `GET /projects/:projectId/issues/:issueId/activity` |
 
@@ -138,7 +143,7 @@ npm run dev
 
 ```
 backend/src
-  auth/  projects/  issues/  comments/  users/  mail/  migrations/
+  auth/  projects/  issues/  sprints/  comments/  users/  mail/  migrations/
 frontend/src
   pages/  features/  components/  hooks/  app/  utils/
 ```
