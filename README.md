@@ -54,10 +54,14 @@ Last updated: 2026-12-25
 - `/projects/:projectId/issues`, `/issues/new`, `/issues/:issueId`
 - `/projects/:projectId/backlog`, `/projects/:projectId/board`
 
+**Tests and CI**
+- Unit tests for login rejections, status transitions, project guards, and sprint actions
+- GitHub Actions builds both apps and runs the backend tests
+- `backend/.env.example` for setup
+
 ### Next
 
-1. **Tests**: only the default Nest specs exist right now. Start with auth, issue transitions, sprint actions, and permission guards.
-2. **Housekeeping**: `.env.example` and CI.
+1. **More tests**: registration, token refresh, issue and project services, and e2e tests.
 
 ---
 
@@ -72,7 +76,7 @@ cd backend
 npm install
 ```
 
-Create `backend/.env`:
+Create `backend/.env` (you can copy `backend/.env.example`):
 
 ```env
 NODE_ENV=development
