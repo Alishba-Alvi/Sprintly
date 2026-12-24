@@ -14,6 +14,7 @@ import {
 import { Project } from '../projects/project.entity';
 import { User } from '../users/user.entity';
 import { Label } from './label.entity';
+import { Sprint } from '../sprints/sprint.entity';
 
 export type IssueType = 'task' | 'bug' | 'story' | 'epic';
 export type IssueStatus = 'to_do' | 'in_progress' | 'in_review' | 'done';
@@ -79,6 +80,13 @@ export class Issue {
 
   @Column({ nullable: true })
   epicId!: string | null;
+
+  @ManyToOne(() => Sprint, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'sprintId', foreignKeyConstraintName: 'FK_issue_sprint' })
+  sprint!: Sprint | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  sprintId!: string | null;
 
   @ManyToMany(() => Label, (label) => label.issues)
   @JoinTable({
