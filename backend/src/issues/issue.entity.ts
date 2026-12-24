@@ -9,6 +9,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   Unique,
+  Index,
 } from 'typeorm';
 import { Project } from '../projects/project.entity';
 import { User } from '../users/user.entity';
@@ -20,6 +21,12 @@ export type IssuePriority = 'low' | 'medium' | 'high' | 'critical';
 
 @Entity()
 @Unique(['project', 'number'])
+// Every issue list query filters by projectId (always) and often by
+// status too (board grouping, the ?status= filter on findAll). Postgres
+// does not auto-index foreign-key columns, so without this every one of
+// those queries was doing a sequential scan once the table grows past a
+// trivial size.
+@Index('IDX_issue_projectId_status', ['projectId', 'status'])
 export class Issue {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
