@@ -1,3 +1,4 @@
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import {
   Controller,
   Post,
@@ -20,6 +21,8 @@ import { ProjectMemberGuard } from './project-member.guard';
 import { ProjectLeadGuard } from './project-lead.guard';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 
+@ApiTags('Projects')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('projects')
 export class ProjectsController {
@@ -44,6 +47,12 @@ export class ProjectsController {
     @Body() dto: UpdateProjectDto,
   ) {
     return this.projectsService.update(projectId, dto);
+  }
+
+  @UseGuards(ProjectMemberGuard, ProjectLeadGuard)
+  @Delete(':projectId')
+  archive(@Param('projectId') projectId: string) {
+    return this.projectsService.archive(projectId);
   }
 
   @UseGuards(ProjectMemberGuard)

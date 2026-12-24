@@ -1,3 +1,4 @@
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Controller, Post, Get, Patch, Delete, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { CommentsService } from './comments.service';
@@ -8,6 +9,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ProjectMemberGuard } from '../projects/project-member.guard';
 import { ProjectWriteGuard } from '../projects/project-write.guard';
 
+@ApiTags('Comments')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard, ProjectMemberGuard)
 @Controller('projects/:projectId/issues/:issueId/comments')
 export class CommentsController {

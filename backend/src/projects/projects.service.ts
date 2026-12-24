@@ -93,11 +93,16 @@ async update(projectId: string, dto: UpdateProjectDto): Promise<Project> {
 
   return this.projectsRepository.save(project);
 }
+  async archive(projectId: string): Promise<void> {
+    await this.projectsRepository.update(projectId, { isArchived: true });
+  }
+
   async findMyProjects(userId: string): Promise<Project[]> {
     return this.projectsRepository
       .createQueryBuilder('project')
       .innerJoin('project.members', 'member')
       .where('member.userId = :userId', { userId })
+      .andWhere('project.isArchived = false')
       .getMany();
   }
 

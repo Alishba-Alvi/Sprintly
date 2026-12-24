@@ -1,8 +1,10 @@
+import { ApiTags } from '@nestjs/swagger';
 import { Controller, Get, Post, Body, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { ProjectsService } from './projects.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+@ApiTags('Invitations')
 @Controller('invitations')
 export class InvitationsController {
   constructor(private projectsService: ProjectsService) {}

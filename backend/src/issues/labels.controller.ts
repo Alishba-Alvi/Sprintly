@@ -1,3 +1,4 @@
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Controller, Post, Get, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { LabelsService } from './labels.service';
 import { CreateLabelDto } from './dto/create-label.dto';
@@ -6,6 +7,8 @@ import { ProjectMemberGuard } from '../projects/project-member.guard';
 import { ProjectWriteGuard } from '../projects/project-write.guard';
 import { ProjectLeadGuard } from '../projects/project-lead.guard';
 
+@ApiTags('Labels')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard, ProjectMemberGuard)
 @Controller('projects/:projectId/labels')
 export class LabelsController {
