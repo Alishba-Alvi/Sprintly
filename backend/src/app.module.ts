@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './projects/projects.module';
 import { IssuesModule } from './issues/issues.module';
+import { SprintsModule } from './sprints/sprints.module';
 import { CommentsModule } from './comments/comments.module';
 
 import { validateEnv } from './common/validate-env';
@@ -43,6 +44,7 @@ import { validateEnv } from './common/validate-env';
     ProjectsModule,
     IssuesModule,
     CommentsModule,
+    SprintsModule,
   ],
   controllers: [AppController],
   providers: [

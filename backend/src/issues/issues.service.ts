@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository, EntityManager, In } from 'typeorm';
+import { Sprint } from '../sprints/sprint.entity';
 import { Issue } from './issue.entity';
 import type { IssueType } from './issue.entity';
 import { Label } from './label.entity';
@@ -142,6 +143,13 @@ export class IssuesService {
         await this.validateEpicLink(manager, projectId, dto.epicId, finalType, issue.id);
       }
 
+      if (dto.sprintId) {
+        const sprint = await manager.findOneBy(Sprint, { id: dto.sprintId, projectId });
+        if (!sprint || sprint.status === 'completed') {
+          throw new BadRequestException('Sprint must be an open sprint in this project');
+        }
+      }
+
       if (dto.labelIds !== undefined) {
         issue.labels =
           dto.labelIds.length > 0
@@ -156,6 +164,7 @@ export class IssuesService {
         ...(dto.priority !== undefined && { priority: dto.priority }),
         ...(dto.assigneeId !== undefined && { assigneeId: dto.assigneeId }),
         ...(dto.epicId !== undefined && { epicId: dto.epicId }),
+        ...(dto.sprintId !== undefined && { sprintId: dto.sprintId }),
       });
 
       const saved = await manager.save(issue);

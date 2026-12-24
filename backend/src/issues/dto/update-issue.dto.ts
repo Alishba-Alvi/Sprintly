@@ -29,6 +29,10 @@ export class UpdateIssueDto {
   epicId?: string | null;
 
   @IsOptional()
+  @IsUUID()
+  sprintId?: string | null;
+
+  @IsOptional()
   @IsUUID(undefined, { each: true })
   labelIds?: string[];
 }
