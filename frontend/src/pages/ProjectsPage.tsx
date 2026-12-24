@@ -48,6 +48,7 @@ function ProjectsPage() {
     <div>
       <section className="hero">
         <div>
+          <span className="kicker">Plan · Sprint · Finish</span>
           <h1>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
           <p>
             {projects ? `You’re part of ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}.` : 'Loading your projects…'}
