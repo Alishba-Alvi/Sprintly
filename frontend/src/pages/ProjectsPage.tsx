@@ -6,6 +6,7 @@ import {
   useGetMyProjectsQuery,
   useCreateProjectMutation,
 } from '../app/api';
+import { WorkTiles } from '../components/WorkTiles';
 import { ProjectCard } from '../components/ProjectCard';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -48,12 +49,13 @@ function ProjectsPage() {
     <div>
       <section className="hero">
         <div>
-          <span className="kicker">Plan · Sprint · Finish</span>
+          <span className="kicker">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           <h1>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
           <p>
             {projects ? `You’re part of ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}.` : 'Loading your projects…'}
           </p>
         </div>
+        <WorkTiles projectIds={projects?.map((x) => x.id) ?? []} />
         <Button variant="secondary" icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>
           {showForm ? 'Cancel' : 'New project'}
         </Button>
