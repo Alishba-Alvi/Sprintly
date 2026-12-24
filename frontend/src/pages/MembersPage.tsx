@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../app/store';
 import {
@@ -10,6 +10,7 @@ import {
   useLazySearchUserByEmailQuery,
   useGetMyProjectsQuery,
   useUpdateProjectMutation,
+  useArchiveProjectMutation,
 } from '../app/api';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Card } from '../components/ui/Card';
@@ -45,6 +46,10 @@ function MembersPage() {
     isError: isProjectsError,
   } = useGetMyProjectsQuery();
   const project = projects?.find((p) => p.id === projectId);
+  const navigate = useNavigate();
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [archiveProject, { isLoading: isArchiving, error: archiveError }] =
+    useArchiveProjectMutation();
   const [updateProject, { isLoading: isSavingProject, error: updateProjectError }] =
     useUpdateProjectMutation();
 
@@ -381,6 +386,40 @@ function MembersPage() {
             </div>
           )}
         </Card>
+
+        {isLead && (
+          <Card padding="lg">
+            <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-2)' }}>
+              Archive project
+            </h3>
+            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginBottom: 'var(--space-4)' }}>
+              The project becomes read-only and leaves your project list. The app has no way to undo this yet.
+            </p>
+            {archiveError && <ErrorBanner message="Could not archive the project. Try again." />}
+            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+              <Button
+                variant="danger"
+                loading={isArchiving}
+                onClick={async () => {
+                  if (!confirmArchive) return setConfirmArchive(true);
+                  try {
+                    await archiveProject(projectId!).unwrap();
+                    navigate('/projects');
+                  } catch {
+                    // shown through archiveError
+                  }
+                }}
+              >
+                {confirmArchive ? 'Confirm archive' : 'Archive project'}
+              </Button>
+              {confirmArchive && (
+                <Button variant="secondary" onClick={() => setConfirmArchive(false)}>
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </Card>
+        )}
 
         <Link to="/projects" style={{ fontSize: 'var(--text-sm)' }}>
           ← Back to projects

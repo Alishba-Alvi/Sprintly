@@ -352,6 +352,10 @@ export const api = createApi({
       }),
       invalidatesTags: ['Project'],
     }),
+    archiveProject: builder.mutation<void, string>({
+      query: (projectId) => ({ url: `projects/${projectId}`, method: 'DELETE' }),
+      invalidatesTags: ['Project'],
+    }),
     getProjectMembers: builder.query<ProjectMember[], string>({
       query: (projectId) => `projects/${projectId}/members`,
       providesTags: ['ProjectMember'],
@@ -556,6 +560,7 @@ export const {
   useGetMyProjectsQuery,
   useCreateProjectMutation,
   useUpdateProjectMutation,
+  useArchiveProjectMutation,
   useGetProjectMembersQuery,
   useAddProjectMemberMutation,
   useRemoveProjectMemberMutation,
