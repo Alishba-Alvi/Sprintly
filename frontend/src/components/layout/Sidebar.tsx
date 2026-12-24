@@ -1,116 +1,54 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { FolderKanban, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { RootState } from '../../app/store';
+import { useGetMyProjectsQuery, useLogoutUserMutation } from '../../app/api';
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
 
-const navItemStyle = ({ isActive }: { isActive: boolean }): React.CSSProperties => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 'var(--space-3)',
-  padding: '9px 12px',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 'var(--text-sm)',
-  fontWeight: 500,
-  color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-  background: isActive ? 'var(--accent-dim)' : 'transparent',
-  transition: 'background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out)',
-});
-
-function NavDot({ active }: { active: boolean }) {
-  return (
-    <span
-      style={{
-        width: 6,
-        height: 6,
-        borderRadius: '50%',
-        background: active ? 'var(--accent)' : 'var(--text-tertiary)',
-        flexShrink: 0,
-      }}
-    />
-  );
-}
-
 export function Sidebar() {
   const user = useSelector((state: RootState) => state.auth.user);
+  const { data: projects } = useGetMyProjectsQuery();
+  const [logout] = useLogoutUserMutation();
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <aside
-      style={{
-        width: 220,
-        flexShrink: 0,
-        height: '100vh',
-        position: 'sticky',
-        top: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        borderRight: '1px solid var(--border-subtle)',
-        background: 'var(--bg-canvas-elevated)',
-        padding: 'var(--space-5) var(--space-3)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: '0 var(--space-2)', marginBottom: 'var(--space-6)' }}>
-        <Logo size={26} />
-        <span style={{ fontWeight: 600, fontSize: 'var(--text-md)' }}>Sprintly</span>
+    <aside className={collapsed ? 'side collapsed' : 'side'}>
+      <div className="side-brand">
+        <Logo size={28} />
+        <span className="side-label">Sprintly</span>
+        <button type="button" className="side-toggle" aria-label="Toggle sidebar" onClick={() => setCollapsed(!collapsed)}>
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
       </div>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <NavLink to="/dashboard" style={navItemStyle}>
-          {({ isActive }) => (
-            <>
-              <NavDot active={isActive} />
-              Dashboard
-            </>
-          )}
+      <nav aria-label="Main">
+        <NavLink to="/dashboard" className="side-link" title="Dashboard">
+          <LayoutDashboard size={18} />
+          <span className="side-label">Dashboard</span>
         </NavLink>
-        <NavLink to="/projects" style={navItemStyle}>
-          {({ isActive }) => (
-            <>
-              <NavDot active={isActive} />
-              Projects
-            </>
-          )}
+        <NavLink to="/projects" end className="side-link" title="Projects">
+          <FolderKanban size={18} />
+          <span className="side-label">Projects</span>
         </NavLink>
+
+        <div className="side-heading side-label">Your projects</div>
+        {projects?.map((p) => (
+          <NavLink key={p.id} to={`/projects/${p.id}/board`} className="side-link" title={p.name}>
+            <span className="side-mark">{p.key.slice(0, 2)}</span>
+            <span className="side-label">{p.name}</span>
+          </NavLink>
+        ))}
       </nav>
 
-      <div style={{ flex: 1 }} />
-
       {user && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-            padding: 'var(--space-2)',
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: 'var(--space-4)',
-          }}
-        >
-          <Avatar name={user.name || user.email} size={30} />
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: 'var(--text-sm)',
-                fontWeight: 500,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {user.name || user.email}
-            </div>
-            <div
-              style={{
-                fontSize: 'var(--text-xs)',
-                color: 'var(--text-tertiary)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {user.email}
-            </div>
-          </div>
+        <div className="side-user">
+          <Avatar name={user.name || user.email} size={32} />
+          <span className="side-label">{user.name || user.email}</span>
+          <button type="button" aria-label="Log out" title="Log out" onClick={() => logout()}>
+            <LogOut size={17} />
+          </button>
         </div>
       )}
     </aside>

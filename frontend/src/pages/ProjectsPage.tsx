@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../app/store';
+import { ArrowRight, Plus, Search, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   useGetMyProjectsQuery,
   useCreateProjectMutation,
-  useLogoutUserMutation,
 } from '../app/api';
-import { PageHeader } from '../components/layout/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -21,7 +22,9 @@ function ProjectsPage() {
   const { data: projects, isLoading, error } = useGetMyProjectsQuery();
   const [createProject, { isLoading: isCreating, error: createError }] =
     useCreateProjectMutation();
-  const [logoutUser, { isLoading: isLoggingOut, error: logoutError }] = useLogoutUserMutation();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const [search, setSearch] = useState('');
+  const shown = projects?.filter((p) => `${p.name} ${p.key}`.toLowerCase().includes(search.toLowerCase()));
   const [showForm, setShowForm] = useState(false);
 
   const [key, setKey] = useState('');
@@ -43,23 +46,25 @@ function ProjectsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Your projects"
-        subtitle="Everything you're a member of, in one place"
-        action={
-          <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-            <Button variant="secondary" onClick={() => logoutUser()} loading={isLoggingOut}>
-              Log out
-            </Button>
-            <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
-              {showForm ? 'Cancel' : 'New project'}
-            </Button>
-          </div>
-        }
-      />
+      <section className="hero">
+        <div>
+          <h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
+          <p>
+            {projects ? `You’re part of ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}.` : 'Loading your projects…'}
+          </p>
+        </div>
+        <Button variant="secondary" icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>
+          {showForm ? 'Cancel' : 'New project'}
+        </Button>
+      </section>
 
       <div style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-        {logoutError && <ErrorBanner message="Could not log out. Check your connection and try again." />}
+        {projects && projects.length > 0 && (
+          <label className="search">
+            <Search size={16} />
+            <input aria-label="Search projects" placeholder="Search projects" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+        )}
 
         {showForm && (
           <Card padding="lg">
@@ -126,58 +131,26 @@ function ProjectsPage() {
           />
         )}
 
-        {projects && projects.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 'var(--space-4)' }}>
-            {projects.map((project) => (
-              <Card key={project.id} interactive padding="lg">
-                <div
-                  style={{
-                    fontSize: 'var(--text-xs)',
-                    fontWeight: 600,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    color: 'var(--accent)',
-                    marginBottom: 'var(--space-2)',
-                  }}
-                >
-                  {project.key}
-                </div>
-                <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-2)' }}>
-                  {project.name}
-                </h3>
-                {project.description && (
-                  <p
-                    style={{
-                      fontSize: 'var(--text-sm)',
-                      color: 'var(--text-secondary)',
-                      marginBottom: 'var(--space-4)',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {project.description}
-                  </p>
-                )}
-                <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
-                  <Link
-                    to={`/projects/${project.id}/issues`}
-                    style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}
-                  >
-                    View issues →
-                  </Link>
-                  <Link
-                    to={`/projects/${project.id}/members`}
-                    style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)' }}
-                  >
-                    Manage members
-                  </Link>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+        {shown && shown.length === 0 && search && <p>No project matches “{search}”.</p>}
+
+        <div className="project-grid">
+          {shown?.map((project) => (
+            <Card key={project.id} padding="lg" className="project-card">
+              <span className="monogram">{project.key.slice(0, 2)}</span>
+              <h3>{project.name}</h3>
+              <p>{project.description || 'No description yet.'}</p>
+              <div className="project-actions">
+                <Link to={`/projects/${project.id}/board`}>
+                  Open board <ArrowRight size={15} />
+                </Link>
+                <Link to={`/projects/${project.id}/issues`}>Issues</Link>
+                <Link to={`/projects/${project.id}/members`}>
+                  <Users size={15} /> Members
+                </Link>
+              </div>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );
