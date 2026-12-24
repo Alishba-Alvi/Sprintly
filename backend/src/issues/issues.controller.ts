@@ -10,6 +10,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { IssuesService } from './issues.service';
 import { CreateIssueDto } from './dto/create-issue.dto';
@@ -21,6 +22,8 @@ import { ProjectMemberGuard } from '../projects/project-member.guard';
 import { ProjectLeadGuard } from '../projects/project-lead.guard';
 import { ProjectWriteGuard } from '../projects/project-write.guard';
 
+@ApiTags('Issues')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard, ProjectMemberGuard)
 @Controller('projects/:projectId/issues')
 export class IssuesController {
@@ -42,6 +45,21 @@ export class IssuesController {
     return this.issuesService.findAll(projectId, query);
   }
 
+  // IMPORTANT: this must be declared BEFORE the `:issueId` route below.
+  // Nest matches routes in declaration order, and `:issueId` is a
+  // catch-all path segment — if it came first, a request to
+  // GET /projects/:projectId/issues/board would be swallowed by
+  // findOne() with issueId="board" instead of reaching this handler.
+  @ApiOperation({
+    summary: 'Get the Kanban board',
+    description:
+      'Returns every issue in the project grouped into its status column (to_do, in_progress, in_review, done). Not paginated — see the code comment on IssuesService.getBoard() for why. To move a card between columns, call PATCH .../issues/:issueId/transition, not this endpoint.',
+  })
+  @Get('board')
+  getBoard(@Param('projectId') projectId: string) {
+    return this.issuesService.getBoard(projectId);
+  }
+
   @Get(':issueId')
   findOne(@Param('projectId') projectId: string, @Param('issueId') issueId: string) {
     return this.issuesService.findOne(projectId, issueId);
@@ -59,6 +77,11 @@ export class IssuesController {
     return this.issuesService.update(projectId, issueId, dto, user.userId);
   }
 
+  @ApiOperation({
+    summary: 'Transition an issue status',
+    description:
+      'Validates the from-to move against the allowed status graph and logs a status_changed activity entry. This is also what the Kanban board (GET .../issues/board) uses to move a card between columns - there is no separate "move" endpoint.',
+  })
   @UseGuards(ProjectWriteGuard)
   @Patch(':issueId/transition')
   transition(

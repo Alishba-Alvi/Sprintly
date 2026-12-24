@@ -14,6 +14,18 @@ import { TransitionIssueDto } from './dto/transition-issue.dto';
 import { isValidTransition } from './issue-status.constants';
 import { InvalidTransitionException } from './exceptions/invalid-transition.exception';
 
+// Fixed column order for the board — matches the frontend's
+// ALLOWED_TRANSITIONS key order in utils/issue-status.ts. Kept here
+// rather than re-derived from isValidTransition so the board's column
+// order stays stable and explicit regardless of how transitions are
+// wired internally.
+const BOARD_STATUS_COLUMNS: Issue['status'][] = ['to_do', 'in_progress', 'in_review', 'done'];
+
+export interface BoardColumn {
+  status: Issue['status'];
+  issues: Issue[];
+}
+
 @Injectable()
 export class IssuesService {
   constructor(
@@ -275,6 +287,40 @@ export class IssuesService {
     const [data, total] = await query.getManyAndCount();
 
     return { data, total, page, limit };
+  }
+
+  /**
+   * Phase 6 board view — every issue in the project, grouped into its
+   * status column. Unlike findAll(), this is intentionally NOT paginated:
+   * a Kanban board needs the whole set of open work visible at once for
+   * drag-and-drop to make sense, not a page at a time. For projects with
+   * very large issue counts this trades off against payload size; if that
+   * becomes a real problem, the fix is scoping by e.g. "not done" +
+   * updatedAt recency rather than bolting pagination onto a board.
+   *
+   * Moving a card between columns does NOT need a new endpoint — the
+   * frontend calls the existing PATCH .../transition endpoint, which
+   * already validates the move and writes the activity log entry.
+   */
+  async getBoard(projectId: string): Promise<BoardColumn[]> {
+    const issues = await this.issuesRepository.find({
+      where: { projectId },
+      relations: { labels: true },
+      order: { createdAt: 'ASC' },
+    });
+
+    const byStatus = new Map<Issue['status'], Issue[]>(
+      BOARD_STATUS_COLUMNS.map((status) => [status, []]),
+    );
+
+    for (const issue of issues) {
+      byStatus.get(issue.status)?.push(issue);
+    }
+
+    return BOARD_STATUS_COLUMNS.map((status) => ({
+      status,
+      issues: byStatus.get(status) ?? [],
+    }));
   }
 
   async remove(projectId: string, issueId: string): Promise<void> {

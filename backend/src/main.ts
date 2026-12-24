@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
@@ -20,6 +21,22 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  // Swagger docs — served at /docs. Bearer auth is registered here so
+  // "Authorize" in the Swagger UI attaches the JWT the same way the
+  // frontend's api.ts prepareHeaders does (Authorization: Bearer <token>).
+  // Individual protected controllers still need @ApiBearerAuth() on the
+  // class for the lock icon / auth requirement to show against their
+  // routes — this just registers the scheme globally.
+  const config = new DocumentBuilder()
+    .setTitle('Sprintly API')
+    .setDescription('Issue tracker backend — projects, issues, comments, activity log.')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('docs', app, document);
 
   await app.listen(3000);
 }
