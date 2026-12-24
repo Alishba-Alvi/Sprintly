@@ -25,6 +25,9 @@ export function ProjectTabs({ projectId }: { projectId: string }) {
       <NavLink to={`/projects/${projectId}/issues`} style={tabStyle}>
         Issues
       </NavLink>
+      <NavLink to={`/projects/${projectId}/backlog`} style={tabStyle}>
+        Backlog
+      </NavLink>
       <NavLink to={`/projects/${projectId}/board`} style={tabStyle}>
         Board
       </NavLink>

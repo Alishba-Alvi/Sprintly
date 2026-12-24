@@ -53,7 +53,16 @@ export interface Label {
   createdAt: string
 }
 
+export interface Sprint {
+  id: string
+  name: string
+  startDate: string
+  endDate: string
+  status: 'planned' | 'active' | 'completed'
+}
+
 export interface Issue {
+  sprintId: string | null
   id: string
   projectId: string
   number: number
@@ -115,6 +124,7 @@ interface UpdateIssueBody {
   assigneeId?: string | null
   epicId?: string | null
   labelIds?: string[]
+  sprintId?: string | null
 }
 
 // ============ Phase 5 — Comments & Activity ============
@@ -250,6 +260,7 @@ export const api = createApi({
     'Label',
     'Comment',
     'Activity',
+    'Sprint',
   ],
   baseQuery: baseQueryWithReauth,
   endpoints: (builder) => ({
@@ -409,6 +420,21 @@ export const api = createApi({
       },
       providesTags: ['Issue'],
     }),
+    listSprints: builder.query<Sprint[], string>({
+      query: (projectId) => `projects/${projectId}/sprints`,
+      providesTags: ['Sprint'],
+    }),
+    createSprint: builder.mutation<Sprint, { projectId: string; name: string; startDate: string; endDate: string }>({
+      query: ({ projectId, ...body }) => ({ url: `projects/${projectId}/sprints`, method: 'POST', body }),
+      invalidatesTags: ['Sprint'],
+    }),
+    changeSprint: builder.mutation<Sprint, { projectId: string; sprintId: string; action: 'start' | 'complete' }>({
+      query: ({ projectId, sprintId, action }) => ({
+        url: `projects/${projectId}/sprints/${sprintId}/${action}`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['Sprint', 'Issue'],
+    }),
     getBoard: builder.query<BoardColumn[], string>({
       query: (projectId) => `projects/${projectId}/issues/board`,
       providesTags: ['Issue'],
@@ -567,6 +593,9 @@ export const {
   useUpdateMemberRoleMutation,
   useLazySearchUserByEmailQuery,
   useListIssuesQuery,
+  useListSprintsQuery,
+  useCreateSprintMutation,
+  useChangeSprintMutation,
   useGetBoardQuery,
   useGetIssueQuery,
   useCreateIssueMutation,
