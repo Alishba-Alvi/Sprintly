@@ -17,7 +17,7 @@ export const { addToast, removeToast } = toastSlice.actions;
 export default toastSlice.reducer;
 
 // Auth screens already show their own messages.
-const SILENT = ['register', 'login', 'logout', 'refresh', 'verifyEmail', 'resendVerification'];
+const SILENT = ['register', 'login', 'logout', 'refresh', 'verifyEmail', 'resendVerification','transitionIssue'];
 
 // One place that turns every API mutation result into a toast.
 export const toastMiddleware: Middleware = (store) => (next) => (action) => {
