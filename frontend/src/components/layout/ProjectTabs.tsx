@@ -26,7 +26,7 @@ function NextUp({ projectId }: { projectId: string }) {
     if (seen && data) {
       const before = new Map(seen.flatMap((c) => c.issues.map((i) => [i.id, c.status] as const)));
       const change = data.flatMap((c) => c.issues.map((i) => ({ id: i.id, status: c.status })))
-        .find((i) => before.get(i.id) !== i.status);
+        .find((i) => before.has(i.id) && before.get(i.id) !== i.status);
       if (change) setMoved(change);
     }
   }
