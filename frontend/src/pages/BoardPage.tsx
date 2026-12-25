@@ -80,7 +80,7 @@ function BoardCard({ projectId, issue, draggable, isDragging, landed, onDragStar
   const BackIcon = issue.status === 'done' ? RotateCcw : Undo2;
   const TypeIcon = TYPE_ICON[issue.type] ?? SquareCheck;
   return (
-    <article className={['bd-card', isDragging && 'bd-dragging', landed && 'bd-landed'].filter(Boolean).join(' ')} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
+    <article id={`card-${issue.id}`} data-type={issue.type} className={['bd-card', isDragging && 'bd-dragging', landed && 'bd-landed'].filter(Boolean).join(' ')} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
       style={{ viewTransitionName: `issue-${issue.id}` } as React.CSSProperties}>
       {landed && issue.status === 'done' && (
         <span className="bd-burst" aria-hidden="true">
@@ -352,6 +352,11 @@ function BoardPage() {
                     <span className="bd-share" style={{ width: `${(column.issues.length / totalIssues) * 100}%` }} />
                   </div>
 
+                    {column.status === 'to_do' && showNewIssueButton && (
+                      <form className="bd-add" onSubmit={quickAdd}>
+                        <input ref={addRef} aria-label="Quick add issue" placeholder="+ Add a task, press Enter" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
+                      </form>
+                    )}
                   <div className="bd-list">
                     {column.issues.filter(visible).map((issue) => (
                       <BoardCard
@@ -379,11 +384,6 @@ function BoardPage() {
                     {!column.issues.some(visible) && <p className="bd-empty">{isValidTarget ? 'Drop it here' : needle || onlyMine ? 'No matches' : 'Nothing here yet'}</p>}
                   </div>
 
-                    {column.status === 'to_do' && showNewIssueButton && (
-                      <form className="bd-add" onSubmit={quickAdd}>
-                        <input ref={addRef} aria-label="Quick add issue" placeholder="+ Add a task, press Enter" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
-                      </form>
-                    )}
                 </div>
               );
             })}

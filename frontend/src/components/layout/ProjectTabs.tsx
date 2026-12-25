@@ -1,36 +1,44 @@
-import { NavLink, useLocation } from 'react-router-dom';
-import { Columns3, Layers, ListChecks, Users } from 'lucide-react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowDownRight, Columns3, Layers, ListChecks, Users } from 'lucide-react';
 import './projectTabs.css';
 import { useGetBoardQuery } from '../../app/api';
 
-// Live progress ring that takes the place of the old page title.
-function BoardPulse({ projectId }: { projectId: string }) {
+const URGENCY: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+// Work closest to finished comes first.
+const STAGES = [
+  ['in_review', 'Review'],
+  ['in_progress', 'Finish'],
+  ['to_do', 'Start on'],
+] as const;
+
+// Names the one issue to pick up next, and takes you to it.
+function NextUp({ projectId }: { projectId: string }) {
   const { data } = useGetBoardQuery(projectId);
-  const total = data?.reduce((n, c) => n + c.issues.length, 0) ?? 0;
-  const done = data?.find((c) => c.status === 'done')?.issues.length ?? 0;
-  if (!total) return null;
-  const pct = Math.round((done / total) * 100);
-  const count = (status: string) => data?.find((c) => c.status === status)?.issues.length ?? 0;
-  const review = count('in_review');
-  const active = count('in_progress');
-  const todo = count('to_do');
-  // Lead with the work closest to finished: review, then in progress, then to do.
-  const next = review
-    ? `${review} ${review === 1 ? 'issue needs' : 'issues need'} review`
-    : active
-      ? `${active} ${active === 1 ? 'issue' : 'issues'} in progress`
-      : todo
-        ? `${todo} ${todo === 1 ? 'issue' : 'issues'} ready to start`
-        : 'Everything is done';
+  const navigate = useNavigate();
+  if (!data?.some((c) => c.issues.length)) return null;
+  const found = STAGES.map(([status, label]) => ({ status, label, issues: data.find((c) => c.status === status)?.issues ?? [] }))
+    .find((s) => s.issues.length);
+  if (!found) return <p className="next-clear">All clear. Nothing is waiting on you.</p>;
+  const issue = [...found.issues].sort((a, b) => (URGENCY[a.priority] ?? 4) - (URGENCY[b.priority] ?? 4) || a.number - b.number)[0];
+
+  const show = () => {
+    const card = document.getElementById(`card-${issue.id}`);
+    // A search or filter can hide the card, so open the issue instead.
+    if (!card) return navigate(`/projects/${projectId}/issues/${issue.id}`);
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+    card.querySelector('a')?.focus({ preventScroll: true });
+    if (!calm) card.animate([{ scale: 1 }, { scale: 1.06, outline: '3px solid #7c2438' }, { rotate: '-1.5deg' }, { rotate: '1.5deg' }, { scale: 1, outline: '3px solid transparent' }], { duration: 900, easing: 'ease-out' });
+  };
+
   return (
-    <div className="pulse">
-      <svg viewBox="0 0 36 36" aria-hidden="true">
-        <circle cx="18" cy="18" r="15" />
-        <circle cx="18" cy="18" r="15" pathLength="100" strokeDasharray={`${pct} 100`} />
-      </svg>
-      <b>{pct}%</b>
-      <p><strong>{next}</strong><span>{total - done} open, {done} of {total} done</span></p>
-    </div>
+    <button type="button" className="next" data-stage={found.status} onClick={show}>
+      <i aria-hidden="true"><ArrowDownRight size={20} /></i>
+      <span>
+        <small>{found.label}</small>
+        <strong key={issue.id}>{issue.title}</strong>
+      </span>
+    </button>
   );
 }
 
@@ -48,7 +56,7 @@ export function ProjectTabs({ projectId }: { projectId: string }) {
       {onBoard && (
         <>
           <h1 className="sr">Board</h1>
-          <BoardPulse projectId={projectId} />
+          <NextUp projectId={projectId} />
         </>
       )}
       <div>
