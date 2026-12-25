@@ -15,7 +15,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { EmptyState } from '../components/ui/EmptyState';
-import { ArrowLeft, ArrowRight, Bookmark, Bug, Circle, CircleCheck, Eye, LoaderCircle, SquareCheck, Zap } from 'lucide-react';
+import { Bookmark, Bug, Check, Eye, Play, RotateCcw, SquareCheck, Undo2, Zap } from 'lucide-react';
 import './board.css';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, type IssueStatus } from '../utils/issue-status';
 
@@ -27,12 +27,39 @@ interface DragState {
 const ACTION: Partial<Record<IssueStatus, string>> = { to_do: 'Start', in_progress: 'Send to review', in_review: 'Mark done' };
 const BACK: Partial<Record<IssueStatus, IssueStatus>> = { in_progress: 'to_do', in_review: 'in_progress', done: 'in_progress' };
 const TYPE_ICON = { bug: Bug, task: SquareCheck, epic: Zap, story: Bookmark } as Record<string, typeof Bug>;
-const COLUMN = {
-  to_do: [Circle, 'Not started yet'],
-  in_progress: [LoaderCircle, 'Being worked on'],
-  in_review: [Eye, 'Waiting to be checked'],
-  done: [CircleCheck, 'Finished'],
+const HINT = {
+  to_do: 'Not started yet',
+  in_progress: 'Being worked on',
+  in_review: 'Waiting to be checked',
+  done: 'Finished',
 } as const;
+const GO_ICON: Partial<Record<IssueStatus, typeof Bug>> = { to_do: Play, in_progress: Eye, in_review: Check };
+
+// The dial fills as work moves forward: empty, half, three quarters, complete.
+const WEDGE: Partial<Record<IssueStatus, string>> = {
+  in_progress: 'M12 12V6a6 6 0 0 1 0 12Z',
+  in_review: 'M12 12V6a6 6 0 1 1-6 6Z',
+};
+
+function StageDial({ status }: { status: IssueStatus }) {
+  return (
+    <span className="bd-dial" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28">
+        {status === 'done' ? (
+          <>
+            <circle cx="12" cy="12" r="10" fill="currentColor" />
+            <path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray={status === 'to_do' ? '2.6 2.2' : undefined} />
+            {WEDGE[status] && <path d={WEDGE[status]} fill="currentColor" />}
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
 
 const NEXT: Partial<Record<IssueStatus, IssueStatus>> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done' };
 const BARS = { low: 1, medium: 2, high: 3, critical: 4 };
@@ -48,6 +75,8 @@ function BoardCard({ projectId, issue, draggable, isDragging, onDragStart, onDra
 }) {
   const next = NEXT[issue.status];
   const back = BACK[issue.status];
+  const GoIcon = GO_ICON[issue.status] ?? Play;
+  const BackIcon = issue.status === 'done' ? RotateCcw : Undo2;
   const TypeIcon = TYPE_ICON[issue.type] ?? SquareCheck;
   return (
     <article className={isDragging ? 'bd-card bd-dragging' : 'bd-card'} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
@@ -64,13 +93,13 @@ function BoardCard({ projectId, issue, draggable, isDragging, onDragStart, onDra
       {draggable && (
         <div className="bd-moves">
           {back && (
-            <button type="button" title={`Move back to ${STATUS_LABELS[back]}`} onClick={() => onAdvance(back)}>
-              <ArrowLeft size={14} />{issue.status === 'done' ? 'Reopen' : 'Back'}
+            <button type="button" className="bd-back" aria-label={issue.status === 'done' ? 'Reopen' : 'Back'} title={`Move back to ${STATUS_LABELS[back]}`} onClick={() => onAdvance(back)}>
+              <BackIcon size={14} /><span>{issue.status === 'done' ? 'Reopen' : 'Back'}</span>
             </button>
           )}
           {next && (
-            <button type="button" className="bd-go" title={`Move to ${STATUS_LABELS[next]}`} onClick={() => onAdvance(next)}>
-              {ACTION[issue.status]}<ArrowRight size={14} />
+            <button type="button" className="bd-go" data-to={next} title={`Move to ${STATUS_LABELS[next]}`} onClick={() => onAdvance(next)}>
+              <i><GoIcon size={12} strokeWidth={2.6} /></i>{ACTION[issue.status]}
             </button>
           )}
         </div>
@@ -198,28 +227,29 @@ function BoardPage() {
   const showNewIssueButton = isReady && canWrite;
 
   return (
-    <div>
+    <div className="bd-page">
       <header className="bd-head">
-        <div>
-          <h1>Board</h1>
-          {isReady && !canWrite && <p>View only</p>}
-        </div>
-        {showNewIssueButton && (
-          <Link to={`/projects/${projectId}/issues/new`}>
-            <Button variant="primary">New issue</Button>
-          </Link>
-        )}
-      </header>
-      {totalIssues > 0 && (
-        <div className="bd-tools">
-          <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <button type="button" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>Only mine</button>
-          <div className="bd-progress">
-            <span>{doneCount} of {totalIssues} done</span>
-            <progress aria-label="Board progress" max={totalIssues} value={doneCount} />
+        {isReady && !canWrite && <p>View only</p>}
+        {totalIssues > 0 && (
+          <div className="bd-tools">
+            <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button type="button" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>Only mine</button>
           </div>
+        )}
+        <div className="bd-end">
+          {totalIssues > 0 && (
+            <div className="bd-progress">
+              <span>{doneCount} of {totalIssues} done</span>
+              <progress aria-label="Board progress" max={totalIssues} value={doneCount} />
+            </div>
+          )}
+          {showNewIssueButton && (
+            <Link to={`/projects/${projectId}/issues/new`}>
+              <Button variant="primary">New issue</Button>
+            </Link>
+          )}
         </div>
-      )}
+      </header>
       <div aria-live="polite">
         {toast && undoTo && (
           <div className="bd-toast" key={`${toast.id}-${toast.to}`}>
@@ -268,7 +298,7 @@ function BoardPage() {
         {columns && totalIssues > 0 && (
           <div className="bd-grid">
             {columns.map((column) => {
-              const [ColumnIcon, hint] = COLUMN[column.status];
+              const hint = HINT[column.status];
               const isValidTarget = canDropOn(column.status);
               const isOver = overStatus === column.status && isValidTarget;
               const dimmed = !!dragging && dragging.from !== column.status && !isValidTarget;
@@ -296,12 +326,12 @@ function BoardPage() {
                   className={['bd-col', isOver && 'over', isValidTarget && 'target', dimmed && 'dim'].filter(Boolean).join(' ')}
                 >
                   <div className="bd-colhead">
-                    <ColumnIcon size={17} />
+                    <StageDial status={column.status} />
                     <div><h2>{STATUS_LABELS[column.status]}</h2><p>{hint}</p></div>
                     <b>{column.issues.filter(visible).length}</b>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  <div className="bd-list">
                     {column.issues.filter(visible).map((issue) => (
                       <BoardCard
                         key={issue.id}
@@ -325,13 +355,13 @@ function BoardPage() {
                     ))}
 
                     {!column.issues.some(visible) && <p className="bd-empty">{isValidTarget ? 'Drop it here' : needle || onlyMine ? 'No matches' : 'Nothing here yet'}</p>}
+                  </div>
 
                     {column.status === 'to_do' && showNewIssueButton && (
                       <form className="bd-add" onSubmit={quickAdd}>
                         <input ref={addRef} aria-label="Quick add issue" placeholder="+ Add a task, press Enter" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
                       </form>
                     )}
-                  </div>
                 </div>
               );
             })}

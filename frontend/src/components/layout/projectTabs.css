@@ -1,8 +1,7 @@
-.ptabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--border-subtle); }
-.ptabs strong { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 15px; }
-.ptabs i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #4a1423; color: #fff; font-size: 11px; font-style: normal; }
-.ptabs div { display: flex; flex-wrap: wrap; gap: 4px; }
+.ptabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--border-subtle); }
+.ptabs h1 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #4a1423; }
+.ptabs div { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
 .ptabs a { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-decoration: none; transition: background 0.2s, color 0.2s; }
 .ptabs a:hover { background: var(--bg-surface-2); color: var(--text-primary); }
-.ptabs a.active { background: #4a1423; color: #fff; }
+.ptabs a.active { background: var(--accent); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ptabs a { transition: none; } }

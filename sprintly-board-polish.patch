@@ -1,0 +1,165 @@
+diff --git a/frontend/src/components/layout/ProjectTabs.tsx b/frontend/src/components/layout/ProjectTabs.tsx
+index 0d00882..35998fe 100644
+--- a/frontend/src/components/layout/ProjectTabs.tsx
++++ b/frontend/src/components/layout/ProjectTabs.tsx
+@@ -1,6 +1,5 @@
+ import { NavLink } from 'react-router-dom';
+ import { Columns3, Layers, ListChecks, Users } from 'lucide-react';
+-import { useGetMyProjectsQuery } from '../../app/api';
+ import './projectTabs.css';
+ 
+ const TABS = [
+@@ -11,11 +10,8 @@ const TABS = [
+ ] as const;
+ 
+ export function ProjectTabs({ projectId }: { projectId: string }) {
+-  const { data: projects } = useGetMyProjectsQuery();
+-  const project = projects?.find((p) => p.id === projectId);
+   return (
+     <nav className="ptabs" aria-label="Project">
+-      {project && <strong><i>{project.key.slice(0, 2)}</i>{project.name}</strong>}
+       <div>
+         {TABS.map(([path, label, Icon]) => (
+           <NavLink key={path} to={`/projects/${projectId}/${path}`}><Icon size={15} />{label}</NavLink>
+diff --git a/frontend/src/features/toast/toastSlice.ts b/frontend/src/features/toast/toastSlice.ts
+index c7f4fe2..79329e3 100644
+--- a/frontend/src/features/toast/toastSlice.ts
++++ b/frontend/src/features/toast/toastSlice.ts
+@@ -17,7 +17,7 @@ export const { addToast, removeToast } = toastSlice.actions;
+ export default toastSlice.reducer;
+ 
+ // Auth screens already show their own messages.
+-const SILENT = ['register', 'login', 'logout', 'refresh', 'verifyEmail', 'resendVerification'];
++const SILENT = ['register', 'login', 'logout', 'refresh', 'verifyEmail', 'resendVerification', 'transitionIssue'];
+ 
+ // One place that turns every API mutation result into a toast.
+ export const toastMiddleware: Middleware = (store) => (next) => (action) => {
+diff --git a/frontend/src/pages/BoardPage.tsx b/frontend/src/pages/BoardPage.tsx
+index afffb57..2e060c6 100644
+--- a/frontend/src/pages/BoardPage.tsx
++++ b/frontend/src/pages/BoardPage.tsx
+@@ -15,7 +15,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
+ import { Button } from '../components/ui/Button';
+ import { ErrorBanner } from '../components/ui/ErrorBanner';
+ import { EmptyState } from '../components/ui/EmptyState';
+-import { ArrowLeft, ArrowRight, Bookmark, Bug, Circle, CircleCheck, Eye, LoaderCircle, SquareCheck, Zap } from 'lucide-react';
++import { ArrowLeft, ArrowRight, Bookmark, Bug, SquareCheck, Zap } from 'lucide-react';
+ import './board.css';
+ import { ALLOWED_TRANSITIONS, STATUS_LABELS, type IssueStatus } from '../utils/issue-status';
+ 
+@@ -27,12 +27,17 @@ interface DragState {
+ const ACTION: Partial<Record<IssueStatus, string>> = { to_do: 'Start', in_progress: 'Send to review', in_review: 'Mark done' };
+ const BACK: Partial<Record<IssueStatus, IssueStatus>> = { in_progress: 'to_do', in_review: 'in_progress', done: 'in_progress' };
+ const TYPE_ICON = { bug: Bug, task: SquareCheck, epic: Zap, story: Bookmark } as Record<string, typeof Bug>;
+-const COLUMN = {
+-  to_do: [Circle, 'Not started yet'],
+-  in_progress: [LoaderCircle, 'Being worked on'],
+-  in_review: [Eye, 'Waiting to be checked'],
+-  done: [CircleCheck, 'Finished'],
+-} as const;
++// One ring that fills as work moves forward, ending in a tick.
++function StatusIcon({ status }: { status: IssueStatus }) {
++  const filled = { to_do: 0, in_progress: 40, in_review: 75, done: 100 }[status];
++  return (
++    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
++      <circle cx="8" cy="8" r="6.5" opacity="0.4" />
++      {filled > 0 && <circle cx="8" cy="8" r="6.5" pathLength="100" strokeDasharray={`${filled} 100`} transform="rotate(-90 8 8)" />}
++      {status === 'done' && <path d="M5.3 8.2l1.9 1.9 3.6-3.9" strokeLinecap="round" strokeLinejoin="round" />}
++    </svg>
++  );
++}
+ 
+ const NEXT: Partial<Record<IssueStatus, IssueStatus>> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done' };
+ const BARS = { low: 1, medium: 2, high: 3, critical: 4 };
+@@ -64,8 +69,8 @@ function BoardCard({ projectId, issue, draggable, isDragging, onDragStart, onDra
+       {draggable && (
+         <div className="bd-moves">
+           {back && (
+-            <button type="button" title={`Move back to ${STATUS_LABELS[back]}`} onClick={() => onAdvance(back)}>
+-              <ArrowLeft size={14} />{issue.status === 'done' ? 'Reopen' : 'Back'}
++            <button type="button" title={`Move back to ${STATUS_LABELS[back]}`} aria-label={`Move back to ${STATUS_LABELS[back]}`} onClick={() => onAdvance(back)}>
++              <ArrowLeft size={14} />{issue.status === 'done' && 'Reopen'}
+             </button>
+           )}
+           {next && (
+@@ -198,18 +203,9 @@ function BoardPage() {
+   const showNewIssueButton = isReady && canWrite;
+ 
+   return (
+-    <div>
+-      <header className="bd-head">
+-        <div>
+-          <h1>Board</h1>
+-          {isReady && !canWrite && <p>View only</p>}
+-        </div>
+-        {showNewIssueButton && (
+-          <Link to={`/projects/${projectId}/issues/new`}>
+-            <Button variant="primary">New issue</Button>
+-          </Link>
+-        )}
+-      </header>
++    <div className="bd-page">
++      <h1 className="bd-sr">Board</h1>
++      {isReady && !canWrite && <p className="bd-viewonly">View only</p>}
+       {totalIssues > 0 && (
+         <div className="bd-tools">
+           <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+@@ -268,7 +264,6 @@ function BoardPage() {
+         {columns && totalIssues > 0 && (
+           <div className="bd-grid">
+             {columns.map((column) => {
+-              const [ColumnIcon, hint] = COLUMN[column.status];
+               const isValidTarget = canDropOn(column.status);
+               const isOver = overStatus === column.status && isValidTarget;
+               const dimmed = !!dragging && dragging.from !== column.status && !isValidTarget;
+@@ -296,12 +291,12 @@ function BoardPage() {
+                   className={['bd-col', isOver && 'over', isValidTarget && 'target', dimmed && 'dim'].filter(Boolean).join(' ')}
+                 >
+                   <div className="bd-colhead">
+-                    <ColumnIcon size={17} />
+-                    <div><h2>{STATUS_LABELS[column.status]}</h2><p>{hint}</p></div>
++                    <StatusIcon status={column.status} />
++                    <h2>{STATUS_LABELS[column.status]}</h2>
+                     <b>{column.issues.filter(visible).length}</b>
+                   </div>
+ 
+-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
++                  <div className="bd-list">
+                     {column.issues.filter(visible).map((issue) => (
+                       <BoardCard
+                         key={issue.id}
+diff --git a/frontend/src/pages/board.css b/frontend/src/pages/board.css
+index de28c9f..48ca463 100644
+--- a/frontend/src/pages/board.css
++++ b/frontend/src/pages/board.css
+@@ -63,3 +63,30 @@
+ @keyframes bd-hop { 50% { translate: 0 -8px; } }
+ @keyframes bd-pulse { 50% { opacity: 0.5; } }
+ @media (prefers-reduced-motion: reduce) { .bd-card, .bd-col, .bd-toast, .bd-toast i, .bd-skeleton, .bd-moves button { transition: none; animation: none; } }
++
++/* Fit the screen: the page never scrolls, a long column scrolls quietly. */
++@media (min-width: 1001px) {
++  main:has(.bd-page) { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
++  main:has(.bd-page) > .route-transition { flex: 1; min-height: 0; }
++  .bd-page { height: 100%; display: flex; flex-direction: column; }
++  .bd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 28px 16px; }
++  .bd-grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
++  .bd-col { display: flex; flex-direction: column; min-height: 0; }
++  .bd-col > .bd-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
++}
++.bd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
++.bd-viewonly { margin: 12px 28px 0; font-size: 13px; color: var(--text-secondary); }
++.bd-list { display: flex; flex-direction: column; gap: 8px; }
++.bd-list > * { flex-shrink: 0; }
++.bd-tools { padding-top: 14px; }
++.bd-colhead { padding: 11px 14px; }
++.bd-colhead b { background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
++.bd-card { padding: 12px 14px; }
++.bd-meta { margin-top: 8px; font-size: 11px; color: #8d7b6d; }
++.bd-type svg, .bd-type[data-t] svg { color: #9a877a; }
++.bd-type[data-t='bug'] svg { color: #a3233f; }
++.bd-prio i { width: 2px; height: 8px; }
++.bd-prio i[data-on='true'] { opacity: 0.75; }
++.bd-moves { margin-top: 10px; }
++.bd-moves button { min-height: 32px; white-space: nowrap; }
++.ptabs { justify-content: flex-start; padding: 8px 28px; }

@@ -1,0 +1,101 @@
+--- a/frontend/src/components/layout/ProjectTabs.tsx
++++ b/frontend/src/components/layout/ProjectTabs.tsx
+@@ -1,4 +1,4 @@
+-import { NavLink } from 'react-router-dom';
++import { NavLink, useLocation } from 'react-router-dom';
+ import { Columns3, Layers, ListChecks, Users } from 'lucide-react';
+ import './projectTabs.css';
+ 
+@@ -10,8 +10,10 @@
+ ] as const;
+ 
+ export function ProjectTabs({ projectId }: { projectId: string }) {
++  const onBoard = useLocation().pathname.endsWith('/board');
+   return (
+     <nav className="ptabs" aria-label="Project">
++      {onBoard && <h1>Board</h1>}
+       <div>
+         {TABS.map(([path, label, Icon]) => (
+           <NavLink key={path} to={`/projects/${projectId}/${path}`}><Icon size={15} />{label}</NavLink>
+--- a/frontend/src/components/layout/projectTabs.css
++++ b/frontend/src/components/layout/projectTabs.css
+@@ -1,5 +1,6 @@
+-.ptabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--border-subtle); }
+-.ptabs div { display: flex; flex-wrap: wrap; gap: 4px; }
++.ptabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--border-subtle); }
++.ptabs h1 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #4a1423; }
++.ptabs div { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+ .ptabs a { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-decoration: none; transition: background 0.2s, color 0.2s; }
+ .ptabs a:hover { background: var(--bg-surface-2); color: var(--text-primary); }
+ .ptabs a.active { background: var(--accent); color: #fff; }
+--- a/frontend/src/pages/BoardPage.tsx
++++ b/frontend/src/pages/BoardPage.tsx
+@@ -229,10 +229,7 @@
+   return (
+     <div className="bd-page">
+       <header className="bd-head">
+-        <div>
+-          <h1>Board</h1>
+-          {isReady && !canWrite && <p>View only</p>}
+-        </div>
++        {isReady && !canWrite && <p>View only</p>}
+         {totalIssues > 0 && (
+           <div className="bd-tools">
+             <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+@@ -358,13 +355,13 @@
+                     ))}
+ 
+                     {!column.issues.some(visible) && <p className="bd-empty">{isValidTarget ? 'Drop it here' : needle || onlyMine ? 'No matches' : 'Nothing here yet'}</p>}
++                  </div>
+ 
+                     {column.status === 'to_do' && showNewIssueButton && (
+                       <form className="bd-add" onSubmit={quickAdd}>
+                         <input ref={addRef} aria-label="Quick add issue" placeholder="+ Add a task, press Enter" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
+                       </form>
+                     )}
+-                  </div>
+                 </div>
+               );
+             })}
+--- a/frontend/src/pages/board.css
++++ b/frontend/src/pages/board.css
+@@ -1,9 +1,7 @@
+ .bd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 16px 28px 0; }
+-.bd-head h1 { margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 34px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; color: #4a1423; }
+-.bd-head h1::after { content: ''; display: block; width: 100%; height: 2px; margin-top: 4px; background: linear-gradient(90deg, #b8893b, transparent); }
+ .bd-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
+ .bd-end { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+-.bd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
++.bd-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; }
+ .bd-tools input, .bd-tools button { box-sizing: border-box; height: 40px; border-radius: 10px; border: 1px solid var(--border-subtle); background: #fff; font: inherit; font-size: 13px; color: var(--text-primary); }
+ .bd-tools input { width: min(220px, 100%); padding: 0 12px; }
+ .bd-tools button { padding: 0 14px; font-weight: 600; cursor: pointer; }
+@@ -25,13 +23,16 @@
+ .bd-col.target { outline: 2px dashed var(--tone); }
+ .bd-col.over { outline: 3px solid var(--tone); }
+ .bd-col.dim { opacity: 0.45; }
+-.bd-colhead { display: flex; align-items: center; gap: 11px; padding: 10px 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--tone), #fff 8%), color-mix(in srgb, var(--tone), #000 22%)); border-bottom: 2px solid #c9a15a; color: #fff; }
+-.bd-dial { flex-shrink: 0; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fbf6ea; color: var(--tone); box-shadow: 0 0 0 1px #c9a15a, 0 0 0 4px rgba(201, 161, 90, 0.28), 0 3px 8px rgba(0, 0, 0, 0.25); }
++.bd-colhead { display: flex; align-items: center; gap: 11px; padding: 10px 12px; background: var(--tone); color: #fff; }
++.bd-dial { flex-shrink: 0; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fbf6ea; color: var(--tone); }
+ .bd-colhead h2 { margin: 0; color: #fff; font-size: 14px; }
+ .bd-colhead p { margin: 0; font-size: 11.5px; color: rgba(255, 255, 255, 0.88); }
+ .bd-colhead b { margin-left: auto; min-width: 26px; padding: 2px 7px; border-radius: 8px; background: #fff; color: var(--tone); font-size: 13px; text-align: center; }
+-.bd-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--space-2); padding: 10px 10px 24px; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+-.bd-list::-webkit-scrollbar { display: none; }
++.bd-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2); padding: 10px; }
++.bd-list::-webkit-scrollbar { width: 6px; }
++.bd-list::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(74, 20, 35, 0.25); }
++.bd-list::-webkit-scrollbar-thumb:hover { background: rgba(74, 20, 35, 0.5); }
++@supports not selector(::-webkit-scrollbar) { .bd-list { scrollbar-width: thin; scrollbar-color: rgba(74, 20, 35, 0.25) transparent; } }
+ .bd-list > * { flex-shrink: 0; }
+ .bd-card { padding: 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(44, 28, 20, 0.14); cursor: grab; overflow-wrap: anywhere; animation: bd-in 0.35s ease-out backwards; transition: box-shadow 0.25s, translate 0.25s; }
+ .bd-card:hover { translate: 0 -2px; box-shadow: 0 8px 18px rgba(44, 28, 20, 0.14); }
+@@ -59,6 +60,7 @@
+ .bd-go:hover i { background: #fff; color: var(--to); }
+ @container (max-width: 240px) { .bd-back:not(:only-child) { width: 36px; padding: 0; flex-shrink: 0; } .bd-back:not(:only-child) span { display: none; } }
+ .bd-empty { margin: 0; padding: 24px 8px; border: 1px dashed var(--border-strong); border-radius: 10px; text-align: center; font-size: 12.5px; color: var(--text-secondary); }
++.bd-add { padding: 8px 10px 10px; }
+ .bd-add input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 12px; border: 1px dashed var(--border-strong); border-radius: 10px; background: transparent; font: inherit; font-size: 13px; color: var(--text-primary); }
+ .bd-add input:focus { background: #fff; border: 1px solid #4a1423; outline: none; }
+ .bd-toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 18px; border-radius: 12px; background: #4a1423; color: #fff; font-size: 13.5px; font-weight: 600; animation: bd-in 0.3s ease-out; }
