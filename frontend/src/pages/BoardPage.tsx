@@ -15,7 +15,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Bookmark, Bug, Check, Eye, Play, RotateCcw, SquareCheck, Undo2, Zap } from 'lucide-react';
+import { Bookmark, Bug, Check, Eye, Play, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
 import './board.css';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, type IssueStatus } from '../utils/issue-status';
 
@@ -44,7 +44,7 @@ const WEDGE: Partial<Record<IssueStatus, string>> = {
 function StageDial({ status }: { status: IssueStatus }) {
   return (
     <span className="bd-dial" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="28" height="28">
+      <svg viewBox="0 0 24 24" width="20" height="20">
         {status === 'done' ? (
           <>
             <circle cx="12" cy="12" r="10" fill="currentColor" />
@@ -64,11 +64,12 @@ function StageDial({ status }: { status: IssueStatus }) {
 const NEXT: Partial<Record<IssueStatus, IssueStatus>> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done' };
 const BARS = { low: 1, medium: 2, high: 3, critical: 4 };
 
-function BoardCard({ projectId, issue, draggable, isDragging, onDragStart, onDragEnd, onAdvance }: {
+function BoardCard({ projectId, issue, draggable, isDragging, landed, onDragStart, onDragEnd, onAdvance }: {
   projectId: string;
   issue: Issue;
   draggable: boolean;
   isDragging: boolean;
+  landed: boolean;
   onDragStart: (e: React.DragEvent) => void;
   onDragEnd: () => void;
   onAdvance: (to: IssueStatus) => void;
@@ -79,8 +80,13 @@ function BoardCard({ projectId, issue, draggable, isDragging, onDragStart, onDra
   const BackIcon = issue.status === 'done' ? RotateCcw : Undo2;
   const TypeIcon = TYPE_ICON[issue.type] ?? SquareCheck;
   return (
-    <article className={isDragging ? 'bd-card bd-dragging' : 'bd-card'} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
+    <article className={['bd-card', isDragging && 'bd-dragging', landed && 'bd-landed'].filter(Boolean).join(' ')} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
       style={{ viewTransitionName: `issue-${issue.id}` } as React.CSSProperties}>
+      {landed && issue.status === 'done' && (
+        <span className="bd-burst" aria-hidden="true">
+          {Array.from({ length: 14 }, (_, n) => <i key={n} style={{ '--n': n } as React.CSSProperties} />)}
+        </span>
+      )}
       <Link to={`/projects/${projectId}/issues/${issue.id}`} draggable={false}>{issue.title}</Link>
       <div className="bd-meta">
         <span className="bd-type" data-t={issue.type}><TypeIcon size={13} />{issue.type}</span>
@@ -139,6 +145,13 @@ function BoardPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const [landed, setLanded] = useState<string | null>(null);
+  useEffect(() => {
+    if (!landed) return;
+    const timer = setTimeout(() => setLanded(null), 1600);
+    return () => clearTimeout(timer);
+  }, [landed]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 6000);
@@ -185,6 +198,7 @@ function BoardPage() {
     // rejects the transition, undo() puts it back.
     let patch!: { undo: () => void };
     const apply = () => flushSync(() => {
+      setLanded(id);
       patch = dispatch(
         api.util.updateQueryData('getBoard', projectId, (draft) => {
           const source = draft.find((c) => c.status === from);
@@ -207,6 +221,7 @@ function BoardPage() {
       setToast({ id, from, to });
     } catch {
       patch.undo();
+      setLanded(null);
       setMoveError('Could not move the issue. Please try again.');
     }
   };
@@ -221,7 +236,6 @@ function BoardPage() {
   const needle = query.trim().toLowerCase();
   const visible = (i: Issue) =>
     (!onlyMine || i.assigneeId === userId) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle));
-  const doneCount = columns?.find((c) => c.status === 'done')?.issues.length ?? 0;
 
   const totalIssues = columns?.reduce((sum, c) => sum + c.issues.length, 0) ?? 0;
   const showNewIssueButton = isReady && canWrite;
@@ -232,17 +246,18 @@ function BoardPage() {
         {isReady && !canWrite && <p>View only</p>}
         {totalIssues > 0 && (
           <div className="bd-tools">
-            <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <button type="button" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>Only mine</button>
+            <label className="bd-search">
+              <Search size={16} aria-hidden="true" />
+              <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Find an issue" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <kbd>/</kbd>
+            </label>
+            <button type="button" className="bd-mine" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>
+              <i><UserRound size={15} /></i>My issues
+              <b>{columns?.flatMap((c) => c.issues).filter((i) => i.assigneeId === userId).length ?? 0}</b>
+            </button>
           </div>
         )}
         <div className="bd-end">
-          {totalIssues > 0 && (
-            <div className="bd-progress">
-              <span>{doneCount} of {totalIssues} done</span>
-              <progress aria-label="Board progress" max={totalIssues} value={doneCount} />
-            </div>
-          )}
           {showNewIssueButton && (
             <Link to={`/projects/${projectId}/issues/new`}>
               <Button variant="primary">New issue</Button>
@@ -327,8 +342,14 @@ function BoardPage() {
                 >
                   <div className="bd-colhead">
                     <StageDial status={column.status} />
-                    <div><h2>{STATUS_LABELS[column.status]}</h2><p>{hint}</p></div>
-                    <b>{column.issues.filter(visible).length}</b>
+                    <div>
+                      <h2>
+                        {STATUS_LABELS[column.status]}
+                        <b key={column.issues.filter(visible).length}>{column.issues.filter(visible).length}</b>
+                      </h2>
+                      <p>{hint}</p>
+                    </div>
+                    <span className="bd-share" style={{ width: `${(column.issues.length / totalIssues) * 100}%` }} />
                   </div>
 
                   <div className="bd-list">
@@ -340,6 +361,7 @@ function BoardPage() {
                         issue={issue}
                         draggable={canWrite}
                         isDragging={dragging?.id === issue.id}
+                        landed={landed === issue.id}
                         onDragStart={(e) => {
                           e.dataTransfer.effectAllowed = 'move';
                           // Firefox won't start a drag without some data set.
