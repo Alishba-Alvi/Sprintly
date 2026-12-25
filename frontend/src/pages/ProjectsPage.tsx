@@ -7,6 +7,7 @@ import {
   useCreateProjectMutation,
 } from '../app/api';
 import { WorkTiles } from '../components/WorkTiles';
+import './banner.css';
 import { ProjectCard } from '../components/ProjectCard';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -56,18 +57,20 @@ function ProjectsPage() {
           </p>
         </div>
         <WorkTiles projectIds={projects?.map((x) => x.id) ?? []} />
-        <Button variant="secondary" icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Cancel' : 'New project'}
-        </Button>
       </section>
 
       <div style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-        {projects && projects.length > 0 && (
-          <label className="search">
-            <Search size={16} />
-            <input aria-label="Search projects" placeholder="Search projects" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
-        )}
+        <div className="toolbar">
+          {projects && projects.length > 0 && (
+            <label className="search">
+              <Search size={16} />
+              <input aria-label="Search projects" placeholder="Search projects" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+          )}
+          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>
+            {showForm ? 'Cancel' : 'New project'}
+          </Button>
+        </div>
 
         {showForm && (
           <Card padding="lg">

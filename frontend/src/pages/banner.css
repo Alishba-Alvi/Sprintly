@@ -1,0 +1,9 @@
+/* Greeting on the left, progress on the right, both resting on one baseline. */
+section.hero { justify-content: space-between; align-items: flex-end; padding: 24px 32px; }
+section.hero .work { justify-items: end; }
+section.hero .tiles { justify-content: flex-end; }
+
+/* Actions sit with the list they act on. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.toolbar .search { flex: 0 1 360px; }
+.toolbar button { margin-left: auto; border-radius: 999px !important; padding: 11px 20px !important; }
