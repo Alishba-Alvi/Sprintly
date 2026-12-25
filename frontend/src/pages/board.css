@@ -112,3 +112,24 @@
 .bd-card .bd-meta { flex-wrap: nowrap; gap: 6px; font-size: 11px; white-space: nowrap; }
 .bd-card .bd-type { padding: 2px 8px 2px 6px; gap: 4px; border-radius: 99px; background: var(--type); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
 .bd-card .bd-type svg { color: #fff; }
+/* Quick add: a solid card with a wine plus, so it reads as an action */
+.bd-add { display: flex; align-items: center; gap: 10px; margin: 12px 10px 0; padding: 0 8px; height: 48px; border: 2px dashed #9c5a68; border-radius: 10px; background: #fffdf8; transition: border-color 0.2s; }
+.bd-add:hover, .bd-add:focus-within { border-color: #4a1423; }
+.bd-add-plus { flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; background: #d29a35; color: #2e0b15; font-size: 20px; font-weight: 400; line-height: 1; }
+.bd-add input, .bd-add input:focus { flex: 1; min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: none; font-size: 13.5px; font-weight: 600; }
+.bd-add input::placeholder { color: #4a1423; opacity: 1; }
+.bd-add kbd { padding: 3px 8px; border: 1px solid #e4d8bd; border-radius: 6px; font: 600 11px var(--font-sans); color: #4a1423; visibility: hidden; }
+.bd-add:focus-within kbd { visibility: visible; }
+/* Add a task: a faint empty slot that becomes a card while typing */
+.bd-add { border: 1px dashed rgba(74, 20, 35, 0.32); background: transparent; transition: background 0.2s, border-color 0.2s; }
+.bd-add:hover { border-color: rgba(74, 20, 35, 0.6); background: rgba(255, 253, 248, 0.6); }
+.bd-add:focus-within { border: 1px solid #4a1423; background: #fff; }
+.bd-add-plus { background: transparent; color: #9c6b14; font-size: 19px; cursor: pointer; }
+.bd-add input, .bd-add input:focus { font-weight: 500; }
+.bd-add input::placeholder { color: #7a5c63; }
+/* Balanced: easy to spot, still lighter than a card */
+.bd-add { border: 1px dashed rgba(74, 20, 35, 0.55); background: rgba(255, 253, 248, 0.65); }
+.bd-add:hover { border-color: #4a1423; background: #fffdf8; }
+.bd-add-plus { width: 24px; height: 24px; margin-left: 4px; border-radius: 6px; background: #f3dfb0; color: #4a1423; font-size: 17px; }
+.bd-add input, .bd-add input:focus { font-weight: 600; }
+.bd-add input::placeholder { color: #4a1423; }

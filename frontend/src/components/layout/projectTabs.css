@@ -1,20 +1,16 @@
 .ptabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--border-subtle); }
 .ptabs .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* What to pick up next: a raised key that presses down, in the same wine as "New issue" */
-.next { display: inline-flex; align-items: center; gap: 12px; min-width: 0; max-width: 420px; height: 44px; padding: 0 7px 0 18px; border: 0; border-bottom: 4px solid #4a1423; border-radius: 12px; background: var(--accent); color: #fff; font: 600 13.5px var(--font-sans); text-align: left; cursor: pointer; transition: translate 0.15s, border-width 0.1s, background 0.2s; animation: next-hello 0.7s 0.5s; }
-.next:hover { translate: 0 -2px; background: #8c2a43; }
-.next:active { translate: 0 2px; border-bottom-width: 1px; }
-.next:focus-visible { outline: 2px solid #b08a3e; outline-offset: 3px; }
-.next span { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.next small { flex-shrink: 0; font-size: 13.5px; font-weight: 500; color: #f3dfb0; }
-.next strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; animation: next-title 0.45s; }
-.next i { order: 1; flex-shrink: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: #f3dfb0; color: #4a1423; }
-.next i svg { width: 17px; height: 17px; rotate: -45deg; animation: next-go 3s ease-in-out infinite; }
-.next:hover i svg { animation-duration: 0.8s; }
-@keyframes next-go { 0%, 70%, 100% { translate: 0 0; } 78% { translate: 3px -3px; } 86% { translate: 0 0; } 92% { translate: 2px -2px; } }
-@keyframes next-hello { 25% { rotate: -2deg; scale: 1.05; } 50% { rotate: 2deg; } 75% { rotate: -1deg; } }
-@keyframes next-title { from { opacity: 0; translate: 0 8px; } }
-@media (prefers-reduced-motion: reduce) { .next, .next strong, .next i svg { animation: none; transition: none; } }
+/* Up next: one calm line, the same height and corners as the tabs beside it */
+.next { display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 420px; height: 38px; padding: 0 12px 0 14px; border: 0; border-radius: 9px; background: var(--bg-surface-2); color: var(--text-primary); font: 600 13px var(--font-sans); cursor: pointer; transition: background 0.2s; }
+.next:hover { background: var(--bg-surface-hover); }
+.next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.next span { animation: next-in 0.35s ease-out; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.next small { flex-shrink: 0; padding-right: 10px; border-right: 1px solid rgba(74, 20, 35, 0.2); font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.next strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.next-go { display: grid; color: var(--accent); transition: translate 0.2s; }
+.next:hover .next-go { translate: 3px 0; }
+@keyframes next-in { from { opacity: 0; translate: 0 8px; } }
+@media (prefers-reduced-motion: reduce) { .next, .next span, .next-go { animation: none; transition: none; } }
 .ptabs .next-clear { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .ptabs > div:last-child { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
 .ptabs a { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-decoration: none; transition: background 0.2s, color 0.2s; }
@@ -22,3 +18,5 @@
 .ptabs a.active { background: var(--accent); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ptabs a { transition: none; } }
 
+/* A little more room in the top bar */
+.ptabs { min-height: 72px; box-sizing: border-box; padding: 16px 28px; gap: 14px; }

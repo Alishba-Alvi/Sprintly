@@ -354,7 +354,9 @@ function BoardPage() {
 
                     {column.status === 'to_do' && showNewIssueButton && (
                       <form className="bd-add" onSubmit={quickAdd}>
-                        <input ref={addRef} aria-label="Quick add issue" placeholder="+ Add a task, press Enter" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
+                        <span className="bd-add-plus" aria-hidden="true" onClick={() => addRef.current?.focus()}>+</span>
+                        <input ref={addRef} aria-label="Quick add issue" placeholder="Add a task" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
+                        <kbd aria-hidden="true">Enter</kbd>
                       </form>
                     )}
                   <div className="bd-list">
