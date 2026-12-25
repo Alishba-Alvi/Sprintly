@@ -1,20 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   api,
   useGetBoardQuery,
   useTransitionIssueMutation,
+  useCreateIssueMutation,
   type Issue,
 } from '../app/api';
-import type { AppDispatch } from '../app/store';
+import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { EmptyState } from '../components/ui/EmptyState';
-import { StatusBadge, TypeBadge, PriorityBadge } from '../components/ui/Badge';
+import { ArrowLeft, ArrowRight, Bookmark, Bug, Circle, CircleCheck, Eye, LoaderCircle, SquareCheck, Zap } from 'lucide-react';
+import './board.css';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, type IssueStatus } from '../utils/issue-status';
 
 interface DragState {
@@ -22,70 +24,58 @@ interface DragState {
   from: IssueStatus;
 }
 
-function BoardCard({
-  projectId,
-  issue,
-  draggable,
-  isDragging,
-  onDragStart,
-  onDragEnd,
-}: {
+const ACTION: Partial<Record<IssueStatus, string>> = { to_do: 'Start', in_progress: 'Send to review', in_review: 'Mark done' };
+const BACK: Partial<Record<IssueStatus, IssueStatus>> = { in_progress: 'to_do', in_review: 'in_progress', done: 'in_progress' };
+const TYPE_ICON = { bug: Bug, task: SquareCheck, epic: Zap, story: Bookmark } as Record<string, typeof Bug>;
+const COLUMN = {
+  to_do: [Circle, 'Not started yet'],
+  in_progress: [LoaderCircle, 'Being worked on'],
+  in_review: [Eye, 'Waiting to be checked'],
+  done: [CircleCheck, 'Finished'],
+} as const;
+
+const NEXT: Partial<Record<IssueStatus, IssueStatus>> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done' };
+const BARS = { low: 1, medium: 2, high: 3, critical: 4 };
+
+function BoardCard({ projectId, issue, draggable, isDragging, onDragStart, onDragEnd, onAdvance }: {
   projectId: string;
   issue: Issue;
   draggable: boolean;
   isDragging: boolean;
   onDragStart: (e: React.DragEvent) => void;
   onDragEnd: () => void;
+  onAdvance: (to: IssueStatus) => void;
 }) {
+  const next = NEXT[issue.status];
+  const back = BACK[issue.status];
+  const TypeIcon = TYPE_ICON[issue.type] ?? SquareCheck;
   return (
-    <Link
-      to={`/projects/${projectId}/issues/${issue.id}`}
-      draggable={draggable}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      style={{
-        display: 'block',
-        padding: 'var(--space-3)',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 'var(--radius-md)',
-        color: 'var(--text-primary)',
-        cursor: draggable ? 'grab' : 'pointer',
-        opacity: isDragging ? 0.4 : 1,
-        transition: 'border-color var(--duration-fast) var(--ease-out)',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'var(--border-strong)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = 'var(--border-subtle)';
-      }}
-    >
-      <div
-        style={{
-          fontSize: 'var(--text-xs)',
-          color: 'var(--text-tertiary)',
-          fontWeight: 500,
-          marginBottom: 'var(--space-1)',
-        }}
-      >
-        {issue.key}
+    <article className={isDragging ? 'bd-card bd-dragging' : 'bd-card'} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
+      style={{ viewTransitionName: `issue-${issue.id}` } as React.CSSProperties}>
+      <Link to={`/projects/${projectId}/issues/${issue.id}`} draggable={false}>{issue.title}</Link>
+      <div className="bd-meta">
+        <span className="bd-type" data-t={issue.type}><TypeIcon size={13} />{issue.type}</span>
+        <span className="bd-prio" data-p={issue.priority}>
+          {[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= BARS[issue.priority]} />)}
+          <span>{issue.priority}</span>
+        </span>
+        <span className="bd-key">{issue.key}</span>
       </div>
-      <div
-        style={{
-          fontSize: 'var(--text-md)',
-          fontWeight: 500,
-          marginBottom: 'var(--space-3)',
-          wordBreak: 'break-word',
-        }}
-      >
-        {issue.title}
-      </div>
-      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-        <TypeBadge type={issue.type} />
-        <PriorityBadge priority={issue.priority} />
-      </div>
-    </Link>
+      {draggable && (
+        <div className="bd-moves">
+          {back && (
+            <button type="button" title={`Move back to ${STATUS_LABELS[back]}`} onClick={() => onAdvance(back)}>
+              <ArrowLeft size={14} />{issue.status === 'done' ? 'Reopen' : 'Back'}
+            </button>
+          )}
+          {next && (
+            <button type="button" className="bd-go" title={`Move to ${STATUS_LABELS[next]}`} onClick={() => onAdvance(next)}>
+              {ACTION[issue.status]}<ArrowRight size={14} />
+            </button>
+          )}
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -100,6 +90,31 @@ function BoardPage() {
     skip: !projectId,
   });
   const [transitionIssue] = useTransitionIssueMutation();
+  const [createIssue, { isLoading: isAdding }] = useCreateIssueMutation();
+  const [title, setTitle] = useState('');
+  const [toast, setToast] = useState<{ id: string; from: IssueStatus; to: IssueStatus } | null>(null);
+  const [query, setQuery] = useState('');
+  const [onlyMine, setOnlyMine] = useState(false);
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLInputElement>(null);
+
+  // "/" searches, "n" starts a quick add.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select')) return;
+      const field = e.key === '/' ? searchRef.current : e.key === 'n' ? addRef.current : null;
+      if (field) { e.preventDefault(); field.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const [dragging, setDragging] = useState<DragState | null>(null);
   const [overStatus, setOverStatus] = useState<IssueStatus | null>(null);
@@ -108,9 +123,20 @@ function BoardPage() {
   const canDropOn = (to: IssueStatus) =>
     !!dragging && dragging.from !== to && ALLOWED_TRANSITIONS[dragging.from].includes(to);
 
-  const handleDrop = async (to: IssueStatus) => {
-    if (!dragging || !projectId) return;
-    const { id, from } = dragging;
+  const quickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !projectId) return;
+    try {
+      await createIssue({ projectId, body: { title: title.trim(), type: 'task', priority: 'medium' } }).unwrap();
+      setTitle('');
+      setMoveError(null);
+    } catch {
+      setMoveError('Could not add the issue. Please try again.');
+    }
+  };
+
+  const move = async (id: string, from: IssueStatus, to: IssueStatus) => {
+    if (!projectId) return;
     setDragging(null);
     setOverStatus(null);
 
@@ -128,50 +154,85 @@ function BoardPage() {
 
     // Optimistic move: the card jumps columns immediately. If the server
     // rejects the transition, undo() puts it back.
-    const patch = dispatch(
-      api.util.updateQueryData('getBoard', projectId, (draft) => {
-        const source = draft.find((c) => c.status === from);
-        const target = draft.find((c) => c.status === to);
-        if (!source || !target) return;
-        const index = source.issues.findIndex((i) => i.id === id);
-        if (index === -1) return;
-        const [issue] = source.issues.splice(index, 1);
-        issue.status = to;
-        target.issues.push(issue);
-      }),
-    );
+    let patch!: { undo: () => void };
+    const apply = () => flushSync(() => {
+      patch = dispatch(
+        api.util.updateQueryData('getBoard', projectId, (draft) => {
+          const source = draft.find((c) => c.status === from);
+          const target = draft.find((c) => c.status === to);
+          if (!source || !target) return;
+          const index = source.issues.findIndex((i) => i.id === id);
+          if (index === -1) return;
+          const [issue] = source.issues.splice(index, 1);
+          issue.status = to;
+          target.issues.push(issue);
+        }),
+      );
+    });
+    const animate = 'startViewTransition' in document && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (animate) await document.startViewTransition(apply).updateCallbackDone;
+    else apply();
 
     try {
       await transitionIssue({ projectId, issueId: id, status: to }).unwrap();
+      setToast({ id, from, to });
     } catch {
       patch.undo();
       setMoveError('Could not move the issue. Please try again.');
     }
   };
 
+  const handleDrop = (to: IssueStatus) => {
+    if (!dragging) return;
+    void move(dragging.id, dragging.from, to);
+  };
+
+  // Finished work cannot go straight back to review, so it reopens to In Progress.
+  const undoTo = toast && (ALLOWED_TRANSITIONS[toast.to].includes(toast.from) ? toast.from : ALLOWED_TRANSITIONS[toast.to][0]);
+  const needle = query.trim().toLowerCase();
+  const visible = (i: Issue) =>
+    (!onlyMine || i.assigneeId === userId) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle));
+  const doneCount = columns?.find((c) => c.status === 'done')?.issues.length ?? 0;
+
   const totalIssues = columns?.reduce((sum, c) => sum + c.issues.length, 0) ?? 0;
   const showNewIssueButton = isReady && canWrite;
 
   return (
     <div>
-      <PageHeader
-        title="Board"
-        subtitle={
-          isReady && !canWrite
-            ? 'You have view-only access, so cards cannot be moved.'
-            : 'Drag a card to another column to change its status.'
-        }
-        breadcrumbs={[{ label: 'Projects', to: '/projects' }, { label: 'Board' }]}
-        action={
-          showNewIssueButton ? (
-            <Link to={`/projects/${projectId}/issues/new`}>
-              <Button variant="primary">New issue</Button>
-            </Link>
-          ) : undefined
-        }
-      />
+      <header className="bd-head">
+        <div>
+          <h1>Board</h1>
+          {isReady && !canWrite && <p>View only</p>}
+        </div>
+        {showNewIssueButton && (
+          <Link to={`/projects/${projectId}/issues/new`}>
+            <Button variant="primary">New issue</Button>
+          </Link>
+        )}
+      </header>
+      {totalIssues > 0 && (
+        <div className="bd-tools">
+          <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button type="button" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>Only mine</button>
+          <div className="bd-progress">
+            <span>{doneCount} of {totalIssues} done</span>
+            <progress aria-label="Board progress" max={totalIssues} value={doneCount} />
+          </div>
+        </div>
+      )}
+      <div aria-live="polite">
+        {toast && undoTo && (
+          <div className="bd-toast" key={`${toast.id}-${toast.to}`}>
+            {toast.to === 'done' && <><i /><i /><i /></>}
+            <span>{toast.to === 'done' ? 'Done. Nice work!' : `Moved to ${STATUS_LABELS[toast.to]}`}</span>
+            <button type="button" onClick={() => { setToast(null); void move(toast.id, toast.to, undoTo).then(() => setToast(null)); }}>
+              {toast.to === 'done' ? 'Reopen' : 'Undo'}
+            </button>
+          </div>
+        )}
+      </div>
 
-      <div style={{ padding: 'var(--space-6)' }}>
+      <div className="bd-body">
         {moveError && (
           <div style={{ marginBottom: 'var(--space-4)' }}>
             <ErrorBanner message={moveError} />
@@ -180,7 +241,7 @@ function BoardPage() {
 
         {isLoading && (
           <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)' }}>
-            Loading board…
+            <div className="bd-grid" aria-label="Loading board">{[0, 1, 2, 3].map((n) => <div key={n} className="bd-skeleton" />)}</div>
           </div>
         )}
 
@@ -205,16 +266,9 @@ function BoardPage() {
         )}
 
         {columns && totalIssues > 0 && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(260px, 1fr))',
-              gap: 'var(--space-4)',
-              overflowX: 'auto',
-              alignItems: 'start',
-            }}
-          >
+          <div className="bd-grid">
             {columns.map((column) => {
+              const [ColumnIcon, hint] = COLUMN[column.status];
               const isValidTarget = canDropOn(column.status);
               const isOver = overStatus === column.status && isValidTarget;
               const dimmed = !!dragging && dragging.from !== column.status && !isValidTarget;
@@ -238,47 +292,20 @@ function BoardPage() {
                     e.preventDefault();
                     void handleDrop(column.status);
                   }}
-                  style={{
-                    background: 'var(--bg-surface-2)',
-                    border: `1px ${isOver ? 'solid' : 'dashed'} ${
-                      isOver
-                        ? 'var(--accent)'
-                        : isValidTarget
-                          ? 'var(--accent-border)'
-                          : 'var(--border-subtle)'
-                    }`,
-                    borderRadius: 'var(--radius-md)',
-                    padding: 'var(--space-3)',
-                    minHeight: 160,
-                    opacity: dimmed ? 0.5 : 1,
-                    transition:
-                      'opacity var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out)',
-                  }}
+                  data-status={column.status}
+                  className={['bd-col', isOver && 'over', isValidTarget && 'target', dimmed && 'dim'].filter(Boolean).join(' ')}
                 >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginBottom: 'var(--space-3)',
-                    }}
-                  >
-                    <StatusBadge status={column.status} />
-                    <span
-                      style={{
-                        fontSize: 'var(--text-sm)',
-                        color: 'var(--text-tertiary)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {column.issues.length}
-                    </span>
+                  <div className="bd-colhead">
+                    <ColumnIcon size={17} />
+                    <div><h2>{STATUS_LABELS[column.status]}</h2><p>{hint}</p></div>
+                    <b>{column.issues.filter(visible).length}</b>
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                    {column.issues.map((issue) => (
+                    {column.issues.filter(visible).map((issue) => (
                       <BoardCard
                         key={issue.id}
+                        onAdvance={(to) => void move(issue.id, issue.status, to)}
                         projectId={projectId!}
                         issue={issue}
                         draggable={canWrite}
@@ -297,17 +324,12 @@ function BoardPage() {
                       />
                     ))}
 
-                    {column.issues.length === 0 && (
-                      <div
-                        style={{
-                          padding: 'var(--space-4) var(--space-2)',
-                          textAlign: 'center',
-                          fontSize: 'var(--text-sm)',
-                          color: 'var(--text-tertiary)',
-                        }}
-                      >
-                        No issues
-                      </div>
+                    {!column.issues.some(visible) && <p className="bd-empty">{isValidTarget ? 'Drop it here' : needle || onlyMine ? 'No matches' : 'Nothing here yet'}</p>}
+
+                    {column.status === 'to_do' && showNewIssueButton && (
+                      <form className="bd-add" onSubmit={quickAdd}>
+                        <input ref={addRef} aria-label="Quick add issue" placeholder="+ Add a task, press Enter" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
+                      </form>
                     )}
                   </div>
                 </div>

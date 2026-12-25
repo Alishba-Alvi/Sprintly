@@ -1,0 +1,65 @@
+.bd-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 28px 0; }
+.bd-head h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+.bd-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
+.bd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px 28px 0; }
+.bd-tools input, .bd-tools button { box-sizing: border-box; height: 40px; border-radius: 10px; border: 1px solid var(--border-subtle); background: #fff; font: inherit; font-size: 13px; color: var(--text-primary); }
+.bd-tools input { width: min(280px, 100%); padding: 0 12px; }
+.bd-tools button { padding: 0 14px; font-weight: 600; cursor: pointer; }
+.bd-tools button[aria-pressed='true'] { background: #4a1423; border-color: #4a1423; color: #fff; }
+.bd-progress { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.bd-progress progress { width: 160px; height: 8px; border: 0; border-radius: 99px; overflow: hidden; appearance: none; background: var(--bg-surface-2); }
+.bd-progress progress::-webkit-progress-bar { background: var(--bg-surface-2); }
+.bd-progress progress::-webkit-progress-value { background: #6b7a45; transition: width 0.5s ease; }
+.bd-progress progress::-moz-progress-bar { background: #6b7a45; }
+.bd-body { padding: 20px 28px 40px; }
+.bd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+@media (max-width: 1000px) { .bd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .bd-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Columns: solid lanes, each with its own coloured header bar */
+.bd-col { --tone: #6f5b4c; min-height: 340px; border-radius: 14px; overflow: hidden; background: #efe5cf; outline: 2px solid transparent; outline-offset: -2px; transition: outline-color 0.15s, opacity 0.15s; }
+.bd-col[data-status='in_progress'] { --tone: #9c4a28; }
+.bd-col[data-status='in_review'] { --tone: #8a5a10; }
+.bd-col[data-status='done'] { --tone: #55632f; }
+.bd-col.target { outline: 2px dashed var(--tone); }
+.bd-col.over { outline: 3px solid var(--tone); }
+.bd-col.dim { opacity: 0.45; }
+.bd-colhead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--tone); color: #fff; }
+.bd-colhead svg { flex-shrink: 0; }
+.bd-colhead h2 { margin: 0; color: #fff; font-size: 14px; }
+.bd-colhead p { margin: 0; font-size: 11.5px; color: rgba(255, 255, 255, 0.88); }
+.bd-colhead b { margin-left: auto; min-width: 26px; padding: 2px 7px; border-radius: 8px; background: #fff; color: var(--tone); font-size: 13px; text-align: center; }
+.bd-col > div:last-child { padding: 10px; }
+.bd-card { padding: 14px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(44, 28, 20, 0.14); cursor: grab; overflow-wrap: anywhere; animation: bd-in 0.35s ease-out backwards; transition: box-shadow 0.25s, translate 0.25s; }
+.bd-card:hover { translate: 0 -2px; box-shadow: 0 8px 18px rgba(44, 28, 20, 0.14); }
+.bd-card:active { cursor: grabbing; }
+.bd-dragging { opacity: 0.4; }
+.bd-card > a { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--text-primary); }
+.bd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 11.5px; color: var(--text-secondary); text-transform: capitalize; }
+.bd-type { display: inline-flex; align-items: center; gap: 4px; }
+.bd-type[data-t='bug'] svg { color: #a3233f; }
+.bd-type[data-t='epic'] svg { color: #7c2438; }
+.bd-prio { display: inline-flex; align-items: flex-end; gap: 2px; }
+.bd-prio i { width: 3px; height: 9px; border-radius: 1px; background: #e4d8bd; }
+.bd-prio i[data-on='true'] { background: #9c4a28; }
+.bd-prio[data-p='critical'] i { background: #a3233f; }
+.bd-prio span { margin-left: 3px; line-height: 1; }
+.bd-key { margin-left: auto; text-transform: none; }
+.bd-moves { display: flex; gap: 6px; margin-top: 12px; }
+.bd-moves button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-subtle); background: #fff; color: var(--text-secondary); font: 600 12px var(--font-sans); cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.bd-moves .bd-go { flex: 1; }
+.bd-moves button:hover { border-color: #4a1423; color: #4a1423; }
+.bd-moves .bd-go:hover { background: #4a1423; color: #fff; }
+.bd-empty { margin: 0; padding: 24px 8px; border: 1px dashed var(--border-strong); border-radius: 10px; text-align: center; font-size: 12.5px; color: var(--text-secondary); }
+.bd-add input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 12px; border: 1px dashed var(--border-strong); border-radius: 10px; background: transparent; font: inherit; font-size: 13px; color: var(--text-primary); }
+.bd-add input:focus { background: #fff; border: 1px solid #4a1423; outline: none; }
+.bd-toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 18px; border-radius: 12px; background: #4a1423; color: #fff; font-size: 13.5px; font-weight: 600; animation: bd-in 0.3s ease-out; }
+.bd-toast button { margin-left: 12px; min-height: 36px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; background: none; color: #fff; font: inherit; cursor: pointer; }
+.bd-toast i { width: 9px; height: 9px; border-radius: 3px; background: #e99a73; animation: bd-hop 0.6s ease-in-out 2; }
+.bd-toast i:nth-child(2) { background: #d29a35; animation-delay: 0.1s; }
+.bd-toast i:nth-child(3) { background: #a3b36b; animation-delay: 0.2s; }
+.bd-skeleton { height: 340px; border-radius: 14px; background: var(--bg-surface-2); animation: bd-pulse 1.2s ease-in-out infinite; }
+::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes bd-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes bd-hop { 50% { translate: 0 -8px; } }
+@keyframes bd-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .bd-card, .bd-col, .bd-toast, .bd-toast i, .bd-skeleton, .bd-moves button { transition: none; animation: none; } }
