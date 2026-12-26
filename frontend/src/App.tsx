@@ -5,6 +5,7 @@ import { LandingPage } from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ProjectsPage from './pages/ProjectsPage';
+import DashboardPage from './pages/DashboardPage';
 import MembersPage from './pages/MembersPage';
 import IssuesPage from './pages/IssuesPage';
 import CreateIssuePage from './pages/CreateIssuePage';
@@ -75,7 +76,7 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<ProjectsPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:projectId/members" element={<MembersPage />} />
             <Route path="/projects/:projectId/issues" element={<IssuesPage />} />
