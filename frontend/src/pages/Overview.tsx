@@ -21,6 +21,7 @@ export default function Overview() {
   const me = state.auth.user?.id;
   const { data: projects, isLoading, isError, refetch } = useGetMyProjectsQuery();
   const [only, setOnly] = useState('');
+  const [metric, setMetric] = useState(0);
   const [weekAgo] = useState(() => Date.now() - 7 * 86400000);
 
   const rows = (projects ?? []).map((p) => ({
@@ -42,6 +43,8 @@ export default function Overview() {
     ['Completed', issues.filter((i) => i.status === 'done'), CircleCheck],
     ['Unassigned', issues.filter((i) => !i.assigneeId && i.status !== 'done'), UserRoundX],
   ] as const;
+  const [metricName, metricList] = stats[metric];
+  const listed = recent.filter((i) => metricList.some((m) => m.id === i.id));
 
   return (
     <div className="ov">
@@ -61,10 +64,14 @@ export default function Overview() {
         <div className="ov-main">
           <ul className="ov-stats">
             {stats.map(([label, list, Icon]) => (
-              <li key={label} className="ov-card">
-                <span>{label}<Icon size={16} /></span>
-                <strong>{list.length}</strong>
-                <small>+{fresh(list)} new this week</small>
+              <li key={label}>
+                <button type="button" className="ov-card" aria-pressed={metric === stats.findIndex((x) => x[0] === label)}
+                  title={label === 'Unassigned' ? 'Open tasks with no assignee. Click to list them.' : `Click to list ${label.toLowerCase()}`}
+                  onClick={() => setMetric(stats.findIndex((x) => x[0] === label))}>
+                  <span>{label}<Icon size={16} aria-hidden="true" /></span>
+                  <strong>{list.length}</strong>
+                  {fresh(list) > 0 && <small>+{fresh(list)} new this week</small>}
+                </button>
               </li>
             ))}
           </ul>
@@ -75,14 +82,16 @@ export default function Overview() {
             {projects && !projects.length && <p className="ov-none">No projects yet. <Link to="/projects">Create your first</Link>.</p>}
             <div className="ov-projects">
               {shown.map((r) => {
-                const done = r.issues.filter((i) => i.status === 'done').length;
-                const percent = r.issues.length ? Math.round((done / r.issues.length) * 100) : 0;
+                // Same scope as the sidebar: the active sprint if there is one.
+                const scope = r.sprint ? r.issues.filter((i) => i.sprintId === r.sprint!.id) : r.issues;
+                const done = scope.filter((i) => i.status === 'done').length;
+                const percent = scope.length ? Math.round((done / scope.length) * 100) : 0;
                 return (
                   <Link key={r.id} to={`/projects/${r.id}/board`} className="ov-folder">
                     <Folder size={20} />
                     <strong>{r.name}</strong>
                     <small><CalendarDays size={12} /> {r.sprint ? `Sprint ends ${day(r.sprint.endDate)}` : 'No active sprint'}<span>{r.issues.length} tasks</span></small>
-                    <span className="ov-progress"><i><i style={{ width: `${percent}%` }} /></i>{percent}%</span>
+                    <span className="ov-progress" title={`${done} of ${scope.length} ${r.sprint ? 'sprint ' : ''}tasks done`}><i><i style={{ width: `${percent}%` }} /></i>{r.sprint ? 'Sprint ' : ''}{percent}%</span>
                   </Link>
                 );
               })}
@@ -90,13 +99,13 @@ export default function Overview() {
           </section>
 
           <section className="ov-card ov-table">
-            <h2>Tasks overview</h2>
+            <h2>{metric ? metricName : 'Tasks overview'}<small>{Math.min(listed.length, 8)} of {listed.length}</small></h2>
             <table>
               <thead><tr><th>Name</th><th>Updated</th><th>Priority</th><th>Assignee</th><th>Status</th></tr></thead>
               <tbody>
-                {recent.slice(0, 8).map((i) => (
+                {listed.slice(0, 8).map((i) => (
                   <tr key={i.id}>
-                    <td><Link to={`/projects/${i.projectId}/issues/${i.id}`}>{i.title}</Link></td>
+                    <td><Link to={`/projects/${i.projectId}/issues/${i.id}`}><span className="ov-key">{i.key}</span>{i.title}</Link></td>
                     <td>{day(i.updatedAt)}</td>
                     <td><span className={`ov-pill ${i.priority}`}>{i.priority}</span></td>
                     <td>{i.assigneeId === me ? 'You' : i.assigneeId ? 'Teammate' : 'Unassigned'}</td>
@@ -105,7 +114,7 @@ export default function Overview() {
                 ))}
               </tbody>
             </table>
-            {!recent.length && <p className="ov-none">No tasks yet. Create one to get started.</p>}
+            {!listed.length && <p className="ov-none">{recent.length ? 'No tasks match this metric.' : 'No tasks yet. Create one to get started.'}</p>}
           </section>
         </div>
 
@@ -118,7 +127,9 @@ export default function Overview() {
                 {KEYS.map((s, n) => share(s) > 0 && (
                   <path key={s} d="M16 100 A84 84 0 0 1 184 100" pathLength="100" className={s}
                     strokeDasharray={`${Math.max(share(s) - 1, 0.5)} 200`}
-                    strokeDashoffset={-KEYS.slice(0, n).reduce((a, k) => a + share(k), 0)} />
+                    strokeDashoffset={-KEYS.slice(0, n).reduce((a, k) => a + share(k), 0)}>
+                    <title>{`${STATUS[s]}: ${count(s)} of ${issues.length}`}</title>
+                  </path>
                 ))}
               </svg>
               <p>Total tasks<b>{issues.length}</b></p>
