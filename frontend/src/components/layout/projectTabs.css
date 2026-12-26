@@ -20,3 +20,20 @@
 
 /* A little more room in the top bar */
 .ptabs { min-height: 72px; box-sizing: border-box; padding: 16px 28px; gap: 14px; }
+
+/* Project heading */
+#root .ptabs .ph h1 { display: flex; align-items: center; gap: 12px; font: 700 30px/1.15 var(--font-display); letter-spacing: -0.025em; color: #4a1423; }
+#root .ptabs .ph p { gap: 26px; margin-top: 12px; font-size: 13px; }
+#root .ptabs .ph-item { display: inline-flex; align-items: center; gap: 7px; }
+#root .ptabs .ph-item svg { color: #7c2438; }
+/* The open sidebar already names the project, so the heading steps aside (still read by screen readers) */
+@media (min-width: 721px) {
+  #root:has(.sb:not(.sb-min)) .ptabs .ph h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #root:has(.sb:not(.sb-min)) .ptabs .ph p { margin-top: 0; }
+}
+/* Sprint state: the original pale blue label; green once every task is done */
+#root .ptabs .ph em, #root .ptabs .ph a.ph-done { display: inline-flex; align-items: center; height: auto; min-height: 0; padding: 3px 10px; border-radius: 99px; background: #d5f0f5; color: #0d6b7d; font-style: normal; font-weight: 600; font-size: 12px; text-decoration: none; }
+#root .ptabs .ph a.ph-done { background: #dcefd9; color: #2f6b34; }
+/* A middle dot between the three details */
+#root .ptabs .ph p > * + * { position: relative; }
+#root .ptabs .ph p > * + *::before { content: ''; position: absolute; right: calc(100% + 11px); top: calc(50% - 1px); width: 2.5px; height: 2.5px; border-radius: 50%; background: #8a858d; }

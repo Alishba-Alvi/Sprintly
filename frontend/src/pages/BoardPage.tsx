@@ -15,8 +15,10 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Bookmark, Bug, Check, Eye, Filter, Play, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
+import { Bookmark, Bug, Check, Eye, Play, Plus, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
 import './board.css';
+import './polish.css';
+import { PriorityMenu } from './BoardExtras';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, type IssueStatus } from '../utils/issue-status';
 
 interface DragState {
@@ -256,16 +258,11 @@ function BoardPage() {
           <div className="bd-tools">
             <label className="bd-search">
               <Search size={16} aria-hidden="true" />
-              <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Find an issue" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <kbd>/</kbd>
+              <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Find an issue" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur(); } }} />
+              {needle && <output>{columns?.flatMap((c) => c.issues).filter(visible).length} found</output>}
+              <kbd>{query ? 'Esc' : '/'}</kbd>
             </label>
-            <label className="bd-filter">
-              <Filter size={15} aria-hidden="true" />
-              <select aria-label="Filter by priority" value={prio} onChange={(e) => setPrio(e.target.value)}>
-                <option value="">All priorities</option>
-                {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}
-              </select>
-            </label>
+            <PriorityMenu value={prio} onChange={setPrio} counts={(columns?.flatMap((c) => c.issues) ?? []).reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1, '': (n[''] ?? 0) + 1 }), {})} />
             <button type="button" className="bd-mine" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>
               <i><UserRound size={15} /></i>My issues
               <b>{columns?.flatMap((c) => c.issues).filter((i) => i.assigneeId === userId).length ?? 0}</b>
@@ -275,7 +272,7 @@ function BoardPage() {
         <div className="bd-end">
           {showNewIssueButton && (
             <Link to={`/projects/${projectId}/issues/new`}>
-              <Button variant="primary">New issue</Button>
+              <Button variant="primary"><span className="bd-new"><Plus size={17} strokeWidth={2.6} />New issue</span></Button>
             </Link>
           )}
         </div>
@@ -371,7 +368,7 @@ function BoardPage() {
                       <form className="bd-add" onSubmit={quickAdd}>
                         <span className="bd-add-plus" aria-hidden="true" onClick={() => addRef.current?.focus()}>+</span>
                         <input ref={addRef} aria-label="Quick add issue" placeholder="Add a task" maxLength={200} value={title} disabled={isAdding} onChange={(e) => setTitle(e.target.value)} />
-                        <kbd aria-hidden="true">Enter</kbd>
+                        <kbd>Task · Medium ↵</kbd>
                       </form>
                     )}
                   <div className="bd-list">

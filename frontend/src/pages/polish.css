@@ -1,0 +1,71 @@
+#root .sb .sb-brand button { background: #fff; color: #7c2438; border: 1px solid #e3d3d8; border-radius: 50%; transition: scale 0.2s, background 0.2s; }
+#root .sb .sb-brand button:hover { background: #7c2438; color: #fff; scale: 1.1; }
+#root .sb .sb-icon { transition: scale 0.25s, rotate 0.25s; }
+#root .sb .sb-row:hover .sb-icon { scale: 1.18; rotate: -6deg; }
+
+#root .ptabs a .tab-ic, .tab-move { transition: translate 0.25s, scale 0.25s; }
+#root .ptabs a:hover .tab-ic { scale: 1.15; }
+#root .ptabs a:hover .tab-move { translate: 0 -1.5px; }
+#root .ptabs a.active .tab-ic { color: #f3dfb0; animation: tab-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/* New issue: a pill with a plus that turns */
+#root .bd-page .bd-end button { border-radius: 99px !important; height: 40px; min-height: 40px; padding: 0 20px !important; transition: translate 0.2s; }
+#root .bd-page .bd-end button:hover { translate: 0 -2px; }
+.bd-new { display: inline-flex; align-items: center; gap: 8px; }
+.bd-new svg { transition: rotate 0.3s; }
+.bd-end a:hover .bd-new svg { rotate: 90deg; }
+
+#root .bd-page .bd-search { width: 250px; border: 2px solid transparent; transition: width 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), border-color 0.2s; }
+#root .bd-page .bd-search:hover { border-color: #e3c6ce; }
+#root .bd-page .bd-search:focus-within { width: 340px; border-color: #7c2438; outline: 4px solid #f6e3e8; }
+.bd-search:focus-within > svg { animation: look 0.6s; }
+.bd-search output { flex-shrink: 0; font-size: 11.5px; font-weight: 600; color: #7c2438; }
+
+.pm { position: relative; }
+.pm button { display: flex; align-items: center; gap: 9px; border: 0; cursor: pointer; font: 600 13px var(--font-sans); color: #1f1d20; }
+.pm i { width: 8px; height: 8px; border-radius: 3px; background: #b9b3bb; }
+.pm [data-p='critical'] i { background: #a3233f; }
+.pm [data-p='high'] i { background: #e06a3b; }
+.pm [data-p='medium'] i { background: #d9a514; }
+.pm [data-p='low'] i { background: #0f8f8a; }
+.pm-btn { height: 36px; padding: 0 14px; border-radius: 99px; background: #fff; }
+.pm-btn svg { transition: rotate 0.25s; }
+.pm-btn[aria-expanded='true'] svg { rotate: 180deg; }
+.pm-list { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 210px; padding: 6px; border-radius: 16px; background: #fff; border: 1px solid #eadfe2; box-shadow: 0 16px 36px rgba(74, 20, 35, 0.16); transform-origin: top left; animation: menu-in 0.22s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.pm-list button { width: 100%; height: 38px; padding: 0 10px; border-radius: 10px; background: none; }
+.pm-list button:hover, .pm-list button:focus-visible { background: #f8edf0; outline: none; }
+.pm-list button[aria-checked='true'] { color: #7c2438; }
+.pm-list span { margin-left: auto; font-size: 11.5px; color: #8a858d; }
+.pm-list svg { visibility: hidden; }
+.pm-list [aria-checked='true'] svg { visibility: visible; }
+
+/* Scrolling: each column scrolls on its own, so headings stay put and nothing slides behind them */
+.bd-head { position: relative; z-index: 5; }
+@media (min-width: 1001px) and (min-height: 480px) {
+  #root .bd-page .bd-body { display: flex; flex-direction: column; overflow: hidden; }
+  #root .bd-page .bd-grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  #root .bd-page .bd-col { min-height: 0; overflow: hidden; }
+  #root .bd-page .bd-list { margin-top: 10px; padding-top: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
+  #root .bd-page .bd-list > * { flex-shrink: 0; }
+  #root .bd-page .bd-list::-webkit-scrollbar { width: 8px; }
+  #root .bd-page .bd-list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: color-mix(in srgb, var(--tone), transparent 45%) content-box; }
+  #root .bd-page .bd-list::-webkit-scrollbar-thumb:hover { border-width: 1px; background-color: var(--tone); }
+  @supports not selector(::-webkit-scrollbar) { #root .bd-page .bd-list { scrollbar-width: thin; scrollbar-color: var(--tone) transparent; } }
+}
+
+#root .bd-page :is(.bd-mine, .pm-btn, .bd-moves button):active, #root .ptabs a:active { scale: 0.95; }
+#root .bd-page .bd-card { transition: translate 0.25s, box-shadow 0.25s; }
+#root .bd-page .bd-card:hover { translate: 0 -3px; box-shadow: 0 12px 24px rgba(74, 20, 35, 0.12); }
+#root .bd-page .bd-add-plus { transition: rotate 0.3s; }
+#root .bd-page .bd-add:hover .bd-add-plus { rotate: 90deg; }
+@keyframes tab-in { from { scale: 0.5; rotate: -20deg; } }
+@keyframes look { 30% { rotate: -14deg; scale: 1.2; } 70% { rotate: 10deg; } }
+@keyframes menu-in { from { opacity: 0; scale: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .bd-page *, .ptabs *, .sb * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+.bd-add kbd { flex-shrink: 0; white-space: nowrap; }
+/* The hint takes space only while you type */
+#root .bd-page .bd-add kbd { display: none; padding: 2px 6px; font-size: 10px; }
+#root .bd-page .bd-add:focus-within kbd { display: block; }
+#root .bd-page .bd-add input { min-width: 0; }
+#root .bd-page .bd-card .bd-meta { flex-wrap: nowrap; gap: 5px; }
+#root .bd-page .bd-card .bd-prio span { padding-inline: 8px; }
