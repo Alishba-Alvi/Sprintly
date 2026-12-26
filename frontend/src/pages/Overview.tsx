@@ -1,13 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { CalendarDays, CircleCheck, ClipboardList, Folder, Hourglass, Plus, UserRoundX } from 'lucide-react';
-import { api, useGetMyProjectsQuery, useListSprintsQuery, type Issue } from '../app/api';
+import { CalendarDays, Check, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Folder, Hourglass, Plus, UserRoundX } from 'lucide-react';
+import { api, useGetMyProjectsQuery, useListSprintsQuery, useTransitionIssueMutation, type Issue } from '../app/api';
 import type { RootState } from '../app/store';
+import { CountUp, Focus } from './Delight';
 import './overview.css';
 
 const STATUS = { to_do: 'Not started', in_progress: 'In progress', in_review: 'In review', done: 'Completed' } as const;
 const KEYS = Object.keys(STATUS) as Issue['status'][];
+// The one allowed next step for each status.
+const NEXT = {
+  to_do: ['in_progress', 'Start', Play],
+  in_progress: ['in_review', 'Send to review', Eye],
+  in_review: ['done', 'Mark done', Check],
+} as const;
+type Note = { text: string; kind: 'step' | 'done' | 'milestone' | 'error' };
 const day = (v: string) => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 function Load({ id }: { id: string }) {
@@ -22,6 +30,14 @@ export default function Overview() {
   const { data: projects, isLoading, isError, refetch } = useGetMyProjectsQuery();
   const [only, setOnly] = useState('');
   const [metric, setMetric] = useState(0);
+  const [segment, setSegment] = useState<Issue['status'] | ''>('');
+  const [transition, moving] = useTransitionIssueMutation();
+  const [note, setNote] = useState<Note | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(null), 4500);
+    return () => clearTimeout(timer);
+  }, [note]);
   const [weekAgo] = useState(() => Date.now() - 7 * 86400000);
 
   const rows = (projects ?? []).map((p) => ({
@@ -44,7 +60,45 @@ export default function Overview() {
     ['Unassigned', issues.filter((i) => !i.assigneeId && i.status !== 'done'), UserRoundX],
   ] as const;
   const [metricName, metricList] = stats[metric];
-  const listed = recent.filter((i) => metricList.some((m) => m.id === i.id));
+  const listed = recent.filter((i) => (segment ? i.status === segment : metricList.some((m) => m.id === i.id)));
+
+  // Focus: your most urgent task, preferring work already under way.
+  const urgency = { critical: 0, high: 1, medium: 2, low: 3 };
+  const stage = { in_review: 0, in_progress: 1, to_do: 2, done: 3 };
+  const focus = issues
+    .filter((i) => i.assigneeId === me && i.status !== 'done')
+    .sort((a, b) => urgency[a.priority] - urgency[b.priority] || stage[a.status] - stage[b.status])[0];
+
+  const percentDone = Math.round(share('done'));
+  const [mark, message] =
+    !issues.length ? [0, 'Add a task and the ring comes to life.']
+    : percentDone === 100 ? [100, 'Everything is finished. Take a bow.']
+    : percentDone >= 75 ? [75, 'The finish line is in sight.']
+    : percentDone >= 50 ? [50, 'Past halfway. Keep the rhythm.']
+    : percentDone >= 25 ? [25, 'A quarter done. You’ve got momentum.']
+    : [0, 'Every finished task moves the ring.'];
+  const toggle = (s: Issue['status']) => setSegment((current) => (current === s ? '' : s));
+
+  async function advance(i: Issue) {
+    if (i.status === 'done') return;
+    const [status, label] = NEXT[i.status];
+    try {
+      await transition({ projectId: i.projectId, issueId: i.id, status }).unwrap();
+    } catch {
+      setNote({ kind: 'error', text: `Couldn’t update ${i.key}. You may only have view access.` });
+      return;
+    }
+    if (status !== 'done') return setNote({ kind: 'step', text: `${i.key}: ${label.toLowerCase()} ✓` });
+    const project = rows.find((r) => r.id === i.projectId);
+    const total = project?.issues.length ?? 0;
+    const done = (project?.issues.filter((x) => x.status === 'done' && x.id !== i.id).length ?? 0) + 1;
+    const crossed = [1, 0.75, 0.5, 0.25].find((m) => done / total >= m && (done - 1) / total < m);
+    setNote(
+      crossed
+        ? { kind: 'milestone', text: crossed === 1 ? `Every task in ${project!.name} is finished!` : `${project!.name} passed ${crossed * 100}%. Nice work.` }
+        : { kind: 'done', text: `${i.key} finished. ${total - done} to go.` },
+    );
+  }
 
   return (
     <div className="ov">
@@ -60,16 +114,30 @@ export default function Overview() {
       </header>
       {isError && <p role="alert">Couldn’t load your projects. <button type="button" onClick={() => refetch()}>Try again</button></p>}
 
+      <div role="status" className="ov-note-slot">
+        {note && (
+          <p key={note.text} className={`ov-note ${note.kind}`}>
+            <span>
+              {note.kind === 'milestone' ? <PartyPopper size={16} /> : note.kind === 'error' ? '!' : <Check size={16} />}
+              {(note.kind === 'done' || note.kind === 'milestone') && [0, 1, 2, 3, 4, 5].map((n) => <i key={n} style={{ '--n': n } as React.CSSProperties} />)}
+            </span>
+            {note.text}
+          </p>
+        )}
+      </div>
+
       <div className="ov-grid">
         <div className="ov-main">
+          <Focus task={focus} />
+
           <ul className="ov-stats">
             {stats.map(([label, list, Icon]) => (
               <li key={label}>
                 <button type="button" className="ov-card" aria-pressed={metric === stats.findIndex((x) => x[0] === label)}
                   title={label === 'Unassigned' ? 'Open tasks with no assignee. Click to list them.' : `Click to list ${label.toLowerCase()}`}
-                  onClick={() => setMetric(stats.findIndex((x) => x[0] === label))}>
+                  onClick={() => { setMetric(stats.findIndex((x) => x[0] === label)); setSegment(''); }}>
                   <span>{label}<Icon size={16} aria-hidden="true" /></span>
-                  <strong>{list.length}</strong>
+                  <strong><CountUp value={list.length} /></strong>
                   {fresh(list) > 0 && <small>+{fresh(list)} new this week</small>}
                 </button>
               </li>
@@ -87,7 +155,7 @@ export default function Overview() {
                 const done = scope.filter((i) => i.status === 'done').length;
                 const percent = scope.length ? Math.round((done / scope.length) * 100) : 0;
                 return (
-                  <Link key={r.id} to={`/projects/${r.id}/board`} className="ov-folder">
+                  <Link key={r.id} to={`/projects/${r.id}/board`} className={percent === 100 ? 'ov-folder complete' : 'ov-folder'}>
                     <Folder size={20} />
                     <strong>{r.name}</strong>
                     <small><CalendarDays size={12} /> {r.sprint ? `Sprint ends ${day(r.sprint.endDate)}` : 'No active sprint'}<span>{r.issues.length} tasks</span></small>
@@ -99,9 +167,9 @@ export default function Overview() {
           </section>
 
           <section className="ov-card ov-table">
-            <h2>{metric ? metricName : 'Tasks overview'}<small>{Math.min(listed.length, 8)} of {listed.length}</small></h2>
+            <h2>{segment ? STATUS[segment] : metric ? metricName : 'Tasks overview'}<small>{Math.min(listed.length, 8)} of {listed.length}</small></h2>
             <table>
-              <thead><tr><th>Name</th><th>Updated</th><th>Priority</th><th>Assignee</th><th>Status</th></tr></thead>
+              <thead><tr><th>Name</th><th>Updated</th><th>Priority</th><th>Assignee</th><th>Status</th><th>Next</th></tr></thead>
               <tbody>
                 {listed.slice(0, 8).map((i) => (
                   <tr key={i.id}>
@@ -109,7 +177,20 @@ export default function Overview() {
                     <td>{day(i.updatedAt)}</td>
                     <td><span className={`ov-pill ${i.priority}`}>{i.priority}</span></td>
                     <td>{i.assigneeId === me ? 'You' : i.assigneeId ? 'Teammate' : 'Unassigned'}</td>
-                    <td><span className={`ov-status ${i.status}`}>{STATUS[i.status]}</span></td>
+                    <td><span key={i.status} className={`ov-status ${i.status}`}>{STATUS[i.status]}</span></td>
+                    <td className="ov-act">
+                      {i.status === 'done' ? (
+                        <CircleCheck size={20} className="ov-finished" aria-label="Completed" />
+                      ) : (() => {
+                        const [, label, Icon] = NEXT[i.status];
+                        return (
+                          <button type="button" className={`ov-step ${i.status}`} title={label} aria-label={`${label}: ${i.title}`}
+                            disabled={moving.isLoading} onClick={() => advance(i)}>
+                            <Icon size={13} />
+                          </button>
+                        );
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -120,22 +201,34 @@ export default function Overview() {
 
         <aside>
           <section className="ov-card">
-            <h2>Task progress</h2>
-            <div className="ov-gauge">
-              <svg viewBox="0 0 200 108" role="img" aria-label={KEYS.map((s) => `${count(s)} ${STATUS[s]}`).join(', ')}>
-                <path d="M16 100 A84 84 0 0 1 184 100" className="base" />
-                {KEYS.map((s, n) => share(s) > 0 && (
-                  <path key={s} d="M16 100 A84 84 0 0 1 184 100" pathLength="100" className={s}
-                    strokeDasharray={`${Math.max(share(s) - 1, 0.5)} 200`}
-                    strokeDashoffset={-KEYS.slice(0, n).reduce((a, k) => a + share(k), 0)}>
-                    <title>{`${STATUS[s]}: ${count(s)} of ${issues.length}`}</title>
-                  </path>
+            <h2>Your momentum</h2>
+            <div className="ov-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="48" className="base" />
+                {KEYS.map((k, n) => share(k) > 0 && (
+                  <circle key={k} cx="60" cy="60" r="48" pathLength="100" transform="rotate(-90 60 60)"
+                    className={segment && segment !== k ? `${k} dim` : k}
+                    strokeDasharray={`${Math.max(share(k) - 1, 0.5)} 200`}
+                    strokeDashoffset={-KEYS.slice(0, n).reduce((t, x) => t + share(x), 0)}
+                    onClick={() => toggle(k)}>
+                    <title>{`${STATUS[k]}: ${count(k)} of ${issues.length}`}</title>
+                  </circle>
                 ))}
               </svg>
-              <p>Total tasks<b>{issues.length}</b></p>
+              <p key={segment}>
+                <b><CountUp value={segment ? count(segment) : percentDone} />{segment ? '' : '%'}</b>
+                {segment ? STATUS[segment] : 'complete'}
+              </p>
             </div>
+            <p className="ov-message" key={mark}>{message}</p>
             <ul className="ov-legend">
-              {KEYS.map((s) => <li key={s} className={s}><i />{STATUS[s]}<b>{Math.round(share(s))}%</b></li>)}
+              {KEYS.map((k) => (
+                <li key={k} className={k}>
+                  <button type="button" aria-pressed={segment === k} onClick={() => toggle(k)}>
+                    <i />{STATUS[k]}<b>{count(k)}</b>
+                  </button>
+                </li>
+              ))}
             </ul>
           </section>
 
