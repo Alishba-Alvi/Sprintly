@@ -28,3 +28,6 @@ html:root {
 #root .sb :is(.side-mark, .sb-option i, .side-count) { background: #e7e7ea; color: var(--text-primary); }
 #root .sb .sb-ring { background: conic-gradient(var(--status-done) var(--p), #dcdce0 0); }
 #root .sb .sb-ring i { background: #f7f7f8; color: var(--text-primary); }
+/* mint canvas and sidebar, as before */
+html:root { --bg-canvas: #eff6f4; }
+#root .sb { background: #eff6f4; border: 0; }
