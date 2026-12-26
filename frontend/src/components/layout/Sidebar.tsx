@@ -2,21 +2,21 @@ import './nova.css';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom';
 import { useSelector, shallowEqual } from 'react-redux';
-import { ChevronDown, CircleCheckBig, House, History, LogOut, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
+import { CaretDown, CheckCircle, CheckSquare, Circle, CircleDashed, CircleHalf, Compass, House, RocketLaunch, Stack, Target, MagnifyingGlass, Plus, SidebarSimple, SignOut } from '@phosphor-icons/react';
 import type { RootState } from '../../app/store';
 import { api, useGetMyProjectsQuery, useGetBoardQuery, useListSprintsQuery, useLogoutUserMutation } from '../../app/api';
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
 import './nav.css';
 
+const STATUS_ICONS = { to_do: CircleDashed, in_progress: CircleHalf, in_review: Circle, done: CheckCircle };
+
+const PROJECT_ICONS = [RocketLaunch, Stack, Target, Compass];
+
 function Loader({ id }: { id: string }) {
   useGetBoardQuery(id);
   useListSprintsQuery(id);
   return null;
-}
-
-function readRecent(key: string): string[] {
-  try { return JSON.parse(localStorage.getItem(key) ?? '[]'); } catch { return []; }
 }
 
 export function Sidebar() {
@@ -30,23 +30,16 @@ export function Sidebar() {
   useEffect(() => { try { localStorage.setItem('sprintly-nav', collapsed ? 'min' : 'open'); } catch { /* optional */ } }, [collapsed]);
   const [menu, setMenu] = useState<'new' | 'tasks' | null>(null);
   const openId = useMatch('/projects/:projectId/*')?.params.projectId;
-  const issueId = useMatch('/projects/:projectId/issues/:issueId')?.params.issueId;
-  const storeKey = `sprintly-recent-${user?.id}`;
-  const [recent, setRecent] = useState(() => readRecent(storeKey));
 
-  useEffect(() => {
-    setMenu(null);
-    if (!issueId || issueId === 'new') return;
-    const next = [issueId, ...readRecent(storeKey).filter((id) => id !== issueId)].slice(0, 3);
-    try { localStorage.setItem(storeKey, JSON.stringify(next)); } catch { /* storage is optional */ }
-    setRecent(next);
-  }, [issueId, openId, storeKey]);
+  useEffect(() => setMenu(null), [openId]);
 
   const issues = boards.flatMap((b) => b?.flatMap((c) => c.issues) ?? []);
   const mine = issues.filter((i) => i.assigneeId === user?.id && i.status !== 'done');
-  const seen = recent.flatMap((id) => issues.find((i) => i.id === id) ?? []);
   // A menu needs the wide sidebar; on small screens, go to the project list instead.
   const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const found = q ? issues.filter((i) => `${i.key} ${i.title}`.toLowerCase().includes(q)).slice(0, 6) : [];
   const toggle = (name: 'new' | 'tasks') => {
     if (window.matchMedia('(max-width: 720px)').matches) return navigate(openId && name === 'new' ? `/projects/${openId}/issues/new` : '/projects');
     setCollapsed(false);
@@ -63,12 +56,24 @@ export function Sidebar() {
         <Logo size={28} />
         <span className="nv-text">Sprintly</span>
         <button type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(!collapsed)}>
-          {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          <SidebarSimple size={18} weight="duotone" />
         </button>
       </div>
 
+      <label className="nv-search nv-text">
+        <MagnifyingGlass size={16} />
+        <input aria-label="Search issues" placeholder="Search issues" value={query}
+          onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+      </label>
+      {q && (
+        <div className="nv-pick nv-text">
+          {found.map((i) => <Link key={i.id} to={`/projects/${i.projectId}/issues/${i.id}`} onClick={() => setQuery('')}>{i.key} · {i.title}</Link>)}
+          {!found.length && <p>No matching issues.</p>}
+        </div>
+      )}
+
       <button type="button" className="nv-create" title="New issue" onClick={create}>
-        <Plus size={16} strokeWidth={2.5} /><span className="nv-text">New issue</span>
+        <Plus size={16} weight="bold" /><span className="nv-text">New issue</span>
       </button>
       {menu === 'new' && !openId && (
         <div className="nv-pick nv-text">
@@ -80,17 +85,25 @@ export function Sidebar() {
 
       <nav aria-label="Main">
         <NavLink to="/dashboard" className="nv-row" title="Home">
-          <House size={18} /><span className="nv-text">Home</span>
+          <House size={20} weight="duotone" /><span className="nv-text">Home</span>
         </NavLink>
         <button type="button" className="nv-row" title="My tasks" aria-expanded={menu === 'tasks'} onClick={() => toggle('tasks')}>
-          <CircleCheckBig size={18} /><span className="nv-text">My tasks</span>
+          <CheckSquare size={20} weight="duotone" /><span className="nv-text">My tasks</span>
           {mine.length > 0 && <b className="nv-text">{mine.length}</b>}
-          <ChevronDown size={14} className="nv-text nv-chev" />
+          <CaretDown size={14} className="nv-text nv-chev" />
         </button>
         {menu === 'tasks' && (
-          <div className="nv-sub nv-text">
-            {mine.slice(0, 5).map((i) => <Link key={i.id} to={`/projects/${i.projectId}/issues/${i.id}`} title={i.title}><small>{i.key}</small>{i.title}</Link>)}
-            {!mine.length && <p>Nothing assigned to you.</p>}
+          <div className="nv-tasks nv-text">
+            {mine.slice(0, 5).map((i) => {
+              const Icon = STATUS_ICONS[i.status];
+              return (
+                <Link key={i.id} to={`/projects/${i.projectId}/issues/${i.id}`} title={i.title}>
+                  <Icon size={18} weight="duotone" className={`nv-state ${i.status}`} />
+                  <span>{i.title}<small>{i.key} · {i.status.replace(/_/g, ' ')}</small></span>
+                </Link>
+              );
+            })}
+            {!mine.length && <p>You’re all caught up.</p>}
           </div>
         )}
 
@@ -106,26 +119,18 @@ export function Sidebar() {
           return (
             <Link key={p.id} to={`/projects/${p.id}/board`} className={p.id === openId ? 'nv-row active' : 'nv-row'}
               aria-current={p.id === openId ? 'page' : undefined} title={`${p.name}: ${sprint ? sprint.name + ', ' : ''}${pct}% done`}>
-              <i>{p.key.slice(0, 2)}</i><span className="nv-text">{p.name}</span><small className="nv-text">{pct}%</small>
+              {(() => { const Icon = PROJECT_ICONS[n % 4]; return <Icon size={20} weight="duotone" className={`nv-pi p${n % 4}`} />; })()}<span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
             </Link>
           );
         })}
 
-        {seen.length > 0 && (
-          <div className="nv-text">
-            <div className="nv-head"><span>Recent</span><History size={13} /></div>
-            <div className="nv-sub">
-              {seen.map((i) => <Link key={i.id} to={`/projects/${i.projectId}/issues/${i.id}`} title={i.title}><small>{i.key}</small>{i.title}</Link>)}
-            </div>
-          </div>
-        )}
       </nav>
 
       {user && (
         <div className="nv-user">
           <Avatar name={user.name || user.email} size={30} />
           <span className="nv-text">{user.name || user.email}</span>
-          <button type="button" aria-label="Log out" title="Log out" onClick={() => logout()}><LogOut size={16} /></button>
+          <button type="button" aria-label="Log out" title="Log out" onClick={() => logout()}><SignOut size={18} weight="duotone" /></button>
         </div>
       )}
     </aside>
