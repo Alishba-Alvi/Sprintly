@@ -2,16 +2,16 @@ import './nova.css';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom';
 import { useSelector, shallowEqual } from 'react-redux';
-import { CaretDown, CheckCircle, CheckSquare, Circle, CircleDashed, CircleHalf, Compass, House, RocketLaunch, Stack, Target, MagnifyingGlass, Plus, SidebarSimple, SignOut } from '@phosphor-icons/react';
+import { CaretDown, CheckCircle, CheckSquare, Circle, CircleDashed, CircleHalf, House, MagnifyingGlass, Plus, SidebarSimple, SignOut } from '@phosphor-icons/react';
 import type { RootState } from '../../app/store';
 import { api, useGetMyProjectsQuery, useGetBoardQuery, useListSprintsQuery, useLogoutUserMutation } from '../../app/api';
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
 import './nav.css';
+import { projectIcon } from './projectIcon';
 
 const STATUS_ICONS = { to_do: CircleDashed, in_progress: CircleHalf, in_review: Circle, done: CheckCircle };
 
-const PROJECT_ICONS = [RocketLaunch, Stack, Target, Compass];
 
 function Loader({ id }: { id: string }) {
   useGetBoardQuery(id);
@@ -119,7 +119,7 @@ export function Sidebar() {
           return (
             <Link key={p.id} to={`/projects/${p.id}/board`} className={p.id === openId ? 'nv-row active' : 'nv-row'}
               aria-current={p.id === openId ? 'page' : undefined} title={`${p.name}: ${sprint ? sprint.name + ', ' : ''}${pct}% done`}>
-              {(() => { const Icon = PROJECT_ICONS[n % 4]; return <Icon size={20} weight="duotone" className={`nv-pi p${n % 4}`} />; })()}<span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
+              {(() => { const Icon = projectIcon(p.name); return <Icon size={20} weight="duotone" style={{ flexShrink: 0 }} />; })()}<span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
             </Link>
           );
         })}
