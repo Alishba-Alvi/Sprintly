@@ -10,6 +10,7 @@ import MembersPage from './pages/MembersPage';
 import IssuesPage from './pages/IssuesPage';
 import CreateIssuePage from './pages/CreateIssuePage';
 import BoardPage from './pages/BoardPage';
+import CreateProjectPage from './pages/CreateProjectPage';
 import BacklogPage from './pages/BacklogPage';
 import IssueDetailPage from './pages/IssueDetailPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -78,6 +79,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/new" element={<CreateProjectPage />} />
             <Route path="/projects/:projectId/members" element={<MembersPage />} />
             <Route path="/projects/:projectId/issues" element={<IssuesPage />} />
             <Route path="/projects/:projectId/issues/new" element={<CreateIssuePage />} />

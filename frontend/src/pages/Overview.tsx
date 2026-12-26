@@ -158,7 +158,7 @@ export default function Overview() {
               {rows.map((r, n) => <Link key={r.id} to={`/projects/${r.id}/issues/new`}><i data-n={n % 4} aria-hidden="true" /><span>{r.name}</span></Link>)}
             </div>
           </>}
-        <Link className="ov-btn" to="/projects"><Plus size={15} /> Add project</Link>
+        <Link className="ov-btn" to="/projects/new"><Plus size={15} /> Add project</Link>
       </header>
       {failed && <p role="alert" className="ov-fail">Some of your work didn’t load, so the numbers are hidden. <button type="button" onClick={() => window.location.reload()}>Try again</button></p>}
 
@@ -193,7 +193,7 @@ export default function Overview() {
 
           <section aria-label="Project overview">
             <h2>Project overview</h2>
-            {projects && !projects.length && <p className="ov-none">No projects yet. <Link to="/projects">Create your first</Link>.</p>}
+            {projects && !projects.length && <p className="ov-none">No projects yet. <Link to="/projects/new">Create your first</Link>.</p>}
             <div className="ov-projects">
               {shown.map((r) => {
                 // Same scope as the sidebar: the active sprint if there is one.

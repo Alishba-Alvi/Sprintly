@@ -110,3 +110,14 @@
 .nv-tasks span { min-width: 0; flex: 1; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nv-tasks small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: #9a878b; text-transform: capitalize; }
 .nv-tasks p { margin: 4px 10px; font-size: 12px; color: #8a7579; }
+
+/* New project: a small button in the heading, apart from the project list */
+.nv .nv-head a:not(.nv-add) { margin-left: auto; margin-right: 8px; }
+.nv .nv-head .nv-add { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid #d9c3c8; border-radius: 7px; color: #7c2438; }
+.nv .nv-head .nv-add:hover, .nv .nv-head .nv-add.active { background: #7c2438; border-color: #7c2438; color: #fff; }
+/* Each project's mark is its own progress ring */
+.nv-ring { flex: none; }
+.ring-arc { transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.nv-ring { border-radius: 50%; }
+.nv .nv-row.active .nv-ring { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .ring-arc { transition: none; } }

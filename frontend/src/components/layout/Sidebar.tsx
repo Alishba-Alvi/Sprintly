@@ -8,7 +8,7 @@ import { api, useGetMyProjectsQuery, useGetBoardQuery, useListSprintsQuery, useL
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
 import './nav.css';
-import { projectIcon } from './projectIcon';
+import { ProgressRing } from './ProgressRing';
 
 const STATUS_ICONS = { to_do: CircleDashed, in_progress: CircleHalf, in_review: Circle, done: CheckCircle };
 
@@ -29,7 +29,8 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('sprintly-nav') === 'min'; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem('sprintly-nav', collapsed ? 'min' : 'open'); } catch { /* optional */ } }, [collapsed]);
   const [menu, setMenu] = useState<'new' | 'tasks' | null>(null);
-  const openId = useMatch('/projects/:projectId/*')?.params.projectId;
+  const matched = useMatch('/projects/:projectId/*')?.params.projectId;
+  const openId = matched === 'new' ? undefined : matched;
 
   useEffect(() => setMenu(null), [openId]);
 
@@ -79,7 +80,7 @@ export function Sidebar() {
         <div className="nv-pick nv-text">
           <p>{projects.length ? 'Which project?' : 'Create a project first.'}</p>
           {projects.map((p) => <Link key={p.id} to={`/projects/${p.id}/issues/new`} onClick={() => setMenu(null)}>{p.name}</Link>)}
-          {!projects.length && <Link to="/projects">Go to projects</Link>}
+          {!projects.length && <Link to="/projects/new">Create a project</Link>}
         </div>
       )}
 
@@ -109,7 +110,8 @@ export function Sidebar() {
 
         <div className="nv-head nv-text">
           <span>Projects</span>
-          <Link to="/projects" title="View all and create projects">View all</Link>
+          <Link to="/projects" title="View all projects">View all</Link>
+          <NavLink to="/projects/new" className="nv-add" title="New project" aria-label="New project"><Plus size={14} weight="bold" /></NavLink>
         </div>
         {projects.map((p, n) => {
           const list = boards[n]?.flatMap((c) => c.issues) ?? [];
@@ -119,11 +121,10 @@ export function Sidebar() {
           return (
             <Link key={p.id} to={`/projects/${p.id}/board`} className={p.id === openId ? 'nv-row active' : 'nv-row'}
               aria-current={p.id === openId ? 'page' : undefined} title={`${p.name}: ${sprint ? sprint.name + ', ' : ''}${pct}% done`}>
-              {(() => { const Icon = projectIcon(p.name); return <Icon size={20} weight="duotone" style={{ flexShrink: 0 }} />; })()}<span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
+              <ProgressRing pct={pct} index={n} name={p.name} /><span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
             </Link>
           );
         })}
-
       </nav>
 
       {user && (
