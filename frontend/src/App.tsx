@@ -5,7 +5,7 @@ import { LandingPage } from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ProjectsPage from './pages/ProjectsPage';
-import DashboardPage from './pages/DashboardPage';
+import DashboardPage from './pages/Overview';
 import MembersPage from './pages/MembersPage';
 import IssuesPage from './pages/IssuesPage';
 import CreateIssuePage from './pages/CreateIssuePage';
