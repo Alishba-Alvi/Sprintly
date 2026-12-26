@@ -367,3 +367,61 @@
 .ov .ov-legend { display: block; gap: 0; }
 .ov .ov-legend li { margin: 0; padding: 0; border: 0; min-height: 0; }
 .ov .ov-legend button { min-height: 0; height: 24px; padding-block: 0; }
+
+/* ===== Type hierarchy: page title, section titles, numbers, then quiet detail ===== */
+.ov .ov-head .ov-hello h1 { font-size: 24px; font-weight: 700; color: #1f1c23; }
+.ov .ov-hello p b { font-weight: 600; color: #1f1c23; }
+.ov .ov-main h2, .ov aside h2 { font-size: 16px; font-weight: 700; color: #1f1c23; }
+.ov .ov-stats span { align-items: center; font-size: 13.5px; font-weight: 600; color: #26232a; }
+.ov .ov-stats strong { margin: 6px 0 2px; font-size: 28px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ov .ov-stats small { font-size: 12px; font-weight: 400; }
+.ov .ov-table th { font-weight: 600; }
+.ov .ov-legend b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Total in the arc: the number first, its label under it */
+.ov .ov-gauge p { display: flex; flex-direction: column-reverse; align-items: center; bottom: 4px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.ov .ov-gauge p b { font-size: 34px; font-weight: 600; line-height: 1.1; }
+
+/* Project cards: fill the row, with air under the heading */
+.ov .ov-main .ov-projects { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 28px 16px; margin-top: 20px; padding-top: 10px; }
+.ov .ov-main .ov-folder { gap: 8px; padding: 16px 18px; }
+.ov-pj-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ov-pj-top svg { flex-shrink: 0; color: var(--fc, #e98ab4); fill: var(--fc, #e98ab4); }
+.ov .ov-main .ov-folder strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; font-weight: 700; }
+.ov-pj-top em { flex-shrink: 0; padding: 2px 10px; border-radius: 99px; background: #fff; font-size: 12px; font-style: normal; font-weight: 600; }
+.ov-pj-score { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
+.ov-pj-score span b { font-size: 24px; font-weight: 600; }
+.ov-pj-score > b { font-size: 15px; font-weight: 600; }
+.ov-pj-bar { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; }
+.ov-pj-bar i { flex-basis: 0; background: var(--c); }
+.ov .ov-pj-bar .to_do, .ov .ov-pj-keys .to_do i { background: #fff; box-shadow: inset 0 0 0 1px rgba(38, 35, 42, 0.18); }
+.ov-pj-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #4d4752; }
+.ov-pj-keys span { display: inline-flex; align-items: center; gap: 6px; }
+.ov-pj-keys i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ov-pj-empty { flex: 1; display: grid; place-content: center; min-height: 72px; margin-top: 8px; border: 1.5px dashed rgba(38, 35, 42, 0.18); border-radius: 12px; text-align: center; font-size: 13px; color: #4d4752; }
+.ov .ov-main .ov-folder .ov-pj-keys small { margin-left: auto; }
+.ov-nobody { color: #9a95a0; }
+
+/* Phones: each task becomes a small stacked row, so nothing is cut off */
+@media (max-width: 700px) {
+  .ov .ov-table h2 { flex-wrap: wrap; }
+  .ov .ov-table h2 small, .ov-who button { white-space: nowrap; }
+  .ov .ov-table table, .ov .ov-table tbody { display: block; min-width: 0; }
+  .ov .ov-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ov .ov-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 12px 0; border-bottom: 1px solid #ecebef; }
+  .ov .ov-table td { order: 3; padding: 0; border: 0; font-size: 12px; color: #5c5763; }
+  .ov .ov-table td:first-child { order: 1; width: calc(100% - 40px); }
+  .ov .ov-table td:last-child { order: 2; width: 32px; display: flex; justify-content: flex-end; }
+  .ov .ov-table td:nth-child(2) { order: 6; width: 100%; }
+  .ov .ov-table td:nth-child(2)::before { content: 'Updated '; }
+  .ov .ov-table td:nth-child(3) { order: 4; }
+  .ov .ov-table td:nth-child(4) { order: 5; }
+  .ov .ov-table td:nth-child(5) { order: 3; }
+  .ov .ov-table td a { display: block; overflow-wrap: anywhere; }
+  .ov .ov-table .ov-key { display: block; }
+  .ov .ov-step { width: 32px; height: 32px; }
+}
+
+/* "You" reads the same size in the table and in activity */
+.ov .ov-table td, .ov .ov-feed li { font-size: 13.5px; }
+.ov .ov-feed li strong { font-weight: 600; }

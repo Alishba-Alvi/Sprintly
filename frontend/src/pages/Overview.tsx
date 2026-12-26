@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { CalendarDays, Check, ChevronDown, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Hourglass, Folder, Plus, UserRoundX } from 'lucide-react';
+import { Check, ChevronDown, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Hourglass, Folder, Plus, UserRoundX } from 'lucide-react';
 import { api, useGetMyProjectsQuery, useListSprintsQuery, useTransitionIssueMutation, type Issue } from '../app/api';
 import type { RootState } from '../app/store';
 import { CountUp } from './Delight';
@@ -18,6 +18,13 @@ const NEXT = {
 } as const;
 type Note = { text: string; kind: 'step' | 'done' | 'milestone' | 'error' };
 const day = (v: string) => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+// Whole calendar days from today to the sprint's end date.
+function timeLeft(end: string, now: Date) {
+  const days = Math.round((new Date(`${end.slice(0, 10)}T00:00`).getTime() - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+  const n = `${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'}`;
+  return days > 0 ? `${n} left` : days === 0 ? 'Ends today' : `${n} overdue`;
+}
 
 function Load({ id }: { id: string }) {
   api.useGetBoardQuery(id);
@@ -191,14 +198,31 @@ export default function Overview() {
               {shown.map((r) => {
                 // Same scope as the sidebar: the active sprint if there is one.
                 const scope = r.sprint ? r.issues.filter((i) => i.sprintId === r.sprint!.id) : r.issues;
+                const tally = [...KEYS].reverse().map((k) => [k, scope.filter((i) => i.status === k).length] as const);
                 const done = scope.filter((i) => i.status === 'done').length;
                 const percent = scope.length ? Math.round((done / scope.length) * 100) : 0;
+                const outside = r.issues.length - scope.length;
                 return (
                   <Link key={r.id} to={`/projects/${r.id}/board`} className={percent === 100 ? 'ov-folder complete' : 'ov-folder'}>
-                    <Folder size={20} />
-                    <strong>{r.name}</strong>
-                    <small><CalendarDays size={12} /> {r.sprint ? `Sprint ends ${day(r.sprint.endDate)}` : 'No active sprint'}<span>{r.issues.length} tasks</span></small>
-                    <span className="ov-progress" title={`${done} of ${scope.length} ${r.sprint ? 'sprint ' : ''}tasks done`}><i><i style={{ width: `${percent}%` }} /></i>{r.sprint ? 'Sprint ' : ''}{percent}%</span>
+                    <span className="ov-pj-top">
+                      <Folder size={18} aria-hidden="true" />
+                      <strong>{r.name}</strong>
+                      {r.sprint && <em>{timeLeft(r.sprint.endDate, now)}</em>}
+                    </span>
+                    <small>{r.sprint ? `${r.sprint.name} · ends ${day(r.sprint.endDate)}` : 'No active sprint · showing all tasks'}</small>
+                    {scope.length ? <>
+                      <span className="ov-pj-score">
+                        <span><b>{done}</b> of {scope.length} {r.sprint ? 'sprint ' : ''}{scope.length === 1 ? 'task' : 'tasks'} done</span>
+                        <b>{percent}%</b>
+                      </span>
+                      <span className="ov-pj-bar" aria-hidden="true">
+                        {tally.map(([k, n]) => n > 0 && <i key={k} className={k} style={{ flexGrow: n }} />)}
+                      </span>
+                      <span className="ov-pj-keys">
+                        {tally.map(([k, n]) => n > 0 && <span key={k} className={k}><i aria-hidden="true" />{n} {STATUS[k].toLowerCase()}</span>)}
+                        {outside > 0 && <small title="Tasks in this project that are not in the active sprint">+{outside} outside sprint</small>}
+                      </span>
+                    </> : <span className="ov-pj-empty">{outside > 0 ? `Nothing in this sprint yet. ${outside} ${outside === 1 ? 'task is' : 'tasks are'} outside it.` : r.sprint ? 'Nothing in this sprint yet' : 'No tasks yet. Open the board to add one.'}</span>}
                   </Link>
                 );
               })}
@@ -219,7 +243,7 @@ export default function Overview() {
                     <td><Link to={`/projects/${i.projectId}/issues/${i.id}`}><span className="ov-key">{i.key}</span>{i.title}</Link></td>
                     <td>{day(i.updatedAt)}</td>
                     <td><span className={`ov-pill ${i.priority}`}>{i.priority}</span></td>
-                    <td>{i.assigneeId === me ? 'You' : i.assigneeId ? 'Teammate' : 'Unassigned'}</td>
+                    <td>{i.assigneeId === me ? 'You' : i.assigneeId ? 'Teammate' : <span className="ov-nobody" title="Unassigned" role="img" aria-label="Unassigned">–</span>}</td>
                     <td><span key={i.status} className={`ov-status ${i.status}`}>{STATUS[i.status]}</span></td>
                     <td className="ov-act">
                       {i.status === 'done' ? (
@@ -260,8 +284,8 @@ export default function Overview() {
                 ))}
               </svg>
               <p key={segment}>
-                {segment ? STATUS[segment] : 'Total tasks'}
-                <b><CountUp value={segment ? count(segment) : issues.length} /></b>
+                {segment ? STATUS[segment] : 'done'}
+                <b><CountUp value={segment ? count(segment) : Math.round(share('done'))} />{!segment && '%'}</b>
               </p>
             </div>
             <ul className="ov-legend">
