@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { CalendarDays, Check, ChevronDown, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Folder, Hourglass, Plus, UserRoundX } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Hourglass, Folder, Plus, UserRoundX } from 'lucide-react';
 import { api, useGetMyProjectsQuery, useListSprintsQuery, useTransitionIssueMutation, type Issue } from '../app/api';
 import type { RootState } from '../app/store';
 import { CountUp } from './Delight';
+import { Activity } from './OverviewExtras';
 import './overview.css';
 
 const STATUS = { to_do: 'Not started', in_progress: 'In progress', in_review: 'In review', done: 'Completed' } as const;
@@ -27,7 +28,7 @@ function Load({ id }: { id: string }) {
 export default function Overview() {
   const state = useSelector((s: RootState) => s);
   const me = state.auth.user?.id;
-  const { data: projects, isLoading, isError, refetch } = useGetMyProjectsQuery();
+  const { data: projects, isLoading, isError } = useGetMyProjectsQuery();
   const [only, setOnly] = useState('');
   const [metric, setMetric] = useState(0);
   const [segment, setSegment] = useState<Issue['status'] | ''>('');
@@ -38,6 +39,13 @@ export default function Overview() {
     const timer = setTimeout(() => setNote(null), 4500);
     return () => clearTimeout(timer);
   }, [note]);
+  const [mineOnly, setMineOnly] = useState(false);
+  const [all, setAll] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   const [weekAgo] = useState(() => Date.now() - 7 * 86400000);
 
   const rows = (projects ?? []).map((p) => ({
@@ -45,13 +53,17 @@ export default function Overview() {
     issues: api.endpoints.getBoard.select(p.id)(state).data?.flatMap((c) => c.issues) ?? [],
     sprint: api.endpoints.listSprints.select(p.id)(state).data?.find((s) => s.status === 'active'),
   }));
+  // Show no numbers until every board has answered, so loading never looks like an empty account.
+  const boards = (projects ?? []).map((p) => api.endpoints.getBoard.select(p.id)(state));
+  const failed = isError || boards.some((b) => b.isError);
+  const loading = isLoading || boards.some((b) => !b.data && !b.isError);
   const shown = only ? rows.filter((r) => r.id === only) : rows;
   const issues = shown.flatMap((r) => r.issues);
   const recent = [...issues].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const count = (s: Issue['status']) => issues.filter((i) => i.status === s).length;
   const share = (s: Issue['status']) => (issues.length ? (count(s) / issues.length) * 100 : 0);
   const fresh = (list: Issue[]) => list.filter((i) => Date.parse(i.createdAt) >= weekAgo).length;
-  const target = only || projects?.[0]?.id;
+  const target = only || (projects?.length === 1 ? projects[0].id : '');
 
   const stats = [
     ['Total tasks', issues, ClipboardList],
@@ -62,14 +74,18 @@ export default function Overview() {
   const [metricName, metricList] = stats[metric];
   const listed = recent.filter((i) => (segment ? i.status === segment : metricList.some((m) => m.id === i.id)));
 
-  const percentDone = Math.round(share('done'));
-  const [mark, message] =
-    !issues.length ? [0, 'Add a task and the ring comes to life.']
-    : percentDone === 100 ? [100, 'Everything is finished. Take a bow.']
-    : percentDone >= 75 ? [75, 'The finish line is in sight.']
-    : percentDone >= 50 ? [50, 'Past halfway. Keep the rhythm.']
-    : percentDone >= 25 ? [25, 'A quarter done. You’ve got momentum.']
-    : [0, 'Every finished task moves the ring.'];
+  const rowsList = mineOnly ? listed.filter((i) => i.assigneeId === me) : listed;
+  const attention = issues
+    .filter((i) => i.status !== 'done')
+    .map((i) => {
+      const idle = Math.floor((now.getTime() - Date.parse(i.updatedAt)) / 86400000);
+      const why = i.priority === 'critical' || i.priority === 'high' ? `${i.priority} priority` : idle >= 7 ? `no update for ${idle} days` : '';
+      return { i, why };
+    })
+    .filter((a) => a.why);
+  const myOpen = rows.flatMap((r) => r.issues).filter((i) => i.assigneeId === me && i.status !== 'done').length;
+  const hour = now.getHours();
+  const hello = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
   const toggle = (s: Issue['status']) => setSegment((current) => (current === s ? '' : s));
 
   async function advance(i: Issue) {
@@ -97,7 +113,10 @@ export default function Overview() {
     <div className="ov">
       {projects?.map((p) => <Load key={p.id} id={p.id} />)}
       <header className="ov-head">
-        <h1>Dashboard</h1>
+        <div className="ov-hello">
+          <h1>{hello}{state.auth.user?.name ? `, ${state.auth.user.name.split(' ')[0]}` : ''}</h1>
+          {!loading && !failed && <p>{myOpen ? <>You have <b>{myOpen} open {myOpen === 1 ? 'task' : 'tasks'}</b>.</> : 'You’re all caught up.'}</p>}
+        </div>
         <button type="button" className="ov-pick" popoverTarget="ov-projects-menu"
           onClick={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
@@ -118,10 +137,23 @@ export default function Overview() {
             </button>
           ))}
         </div>
-        {target && <Link className="ov-btn main" to={`/projects/${target}/issues/new`}><Plus size={15} /> Create task</Link>}
+        {target ? <Link className="ov-btn main" to={`/projects/${target}/issues/new`}><Plus size={15} /> Create task</Link>
+          : !!projects?.length && <>
+            <button type="button" className="ov-btn main" popoverTarget="ov-create-menu"
+              onClick={(e) => {
+                const box = e.currentTarget.getBoundingClientRect();
+                const menu = document.getElementById('ov-create-menu')!;
+                menu.style.top = `${box.bottom + 6}px`;
+                menu.style.left = `${Math.max(8, box.right - 232)}px`;
+              }}><Plus size={15} /> Create task <ChevronDown size={14} /></button>
+            <div id="ov-create-menu" popover="auto" className="ov-menu">
+              <p>Create in which project?</p>
+              {rows.map((r, n) => <Link key={r.id} to={`/projects/${r.id}/issues/new`}><i data-n={n % 4} aria-hidden="true" /><span>{r.name}</span></Link>)}
+            </div>
+          </>}
         <Link className="ov-btn" to="/projects"><Plus size={15} /> Add project</Link>
       </header>
-      {isError && <p role="alert">Couldn’t load your projects. <button type="button" onClick={() => refetch()}>Try again</button></p>}
+      {failed && <p role="alert" className="ov-fail">Some of your work didn’t load, so the numbers are hidden. <button type="button" onClick={() => window.location.reload()}>Try again</button></p>}
 
       <div role="status" className="ov-note-slot">
         {note && (
@@ -135,7 +167,8 @@ export default function Overview() {
         )}
       </div>
 
-      <div className="ov-grid">
+      {loading && !failed && <div className="ov-wait" aria-label="Loading your work"><i /><i /><i /></div>}
+      {!loading && !failed && <div className="ov-grid">
         <div className="ov-main">
           <ul className="ov-stats">
             {stats.map(([label, list, Icon]) => (
@@ -153,7 +186,6 @@ export default function Overview() {
 
           <section aria-label="Project overview">
             <h2>Project overview</h2>
-            {isLoading && <p className="ov-none">Loading…</p>}
             {projects && !projects.length && <p className="ov-none">No projects yet. <Link to="/projects">Create your first</Link>.</p>}
             <div className="ov-projects">
               {shown.map((r) => {
@@ -174,11 +206,15 @@ export default function Overview() {
           </section>
 
           <section className="ov-card ov-table">
-            <h2>{segment ? STATUS[segment] : metric ? metricName : 'Tasks overview'}<small>{Math.min(listed.length, 8)} of {listed.length}</small></h2>
+            <h2>{segment ? STATUS[segment] : metric ? metricName : 'Tasks overview'}<small>{all ? rowsList.length : Math.min(rowsList.length, 8)} of {rowsList.length}</small>
+              <span className="ov-who" role="group" aria-label="Whose tasks">
+                <button type="button" aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Everyone</button>
+                <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My tasks</button>
+              </span></h2>
             <table>
               <thead><tr><th>Name</th><th>Updated</th><th>Priority</th><th>Assignee</th><th>Status</th><th>Next</th></tr></thead>
               <tbody>
-                {listed.slice(0, 8).map((i) => (
+                {(all ? rowsList : rowsList.slice(0, 8)).map((i) => (
                   <tr key={i.id}>
                     <td><Link to={`/projects/${i.projectId}/issues/${i.id}`}><span className="ov-key">{i.key}</span>{i.title}</Link></td>
                     <td>{day(i.updatedAt)}</td>
@@ -202,7 +238,8 @@ export default function Overview() {
                 ))}
               </tbody>
             </table>
-            {!listed.length && <p className="ov-none">{recent.length ? 'No tasks match this metric.' : 'No tasks yet. Create one to get started.'}</p>}
+            {!rowsList.length && <p className="ov-none">{mineOnly ? 'None of these are assigned to you.' : recent.length ? 'No tasks match this metric.' : 'No tasks yet. Create one to get started.'}</p>}
+            {rowsList.length > 8 && <button type="button" className="ov-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rowsList.length}`}</button>}
           </section>
         </div>
 
@@ -223,16 +260,15 @@ export default function Overview() {
                 ))}
               </svg>
               <p key={segment}>
-                <b><CountUp value={segment ? count(segment) : percentDone} />{segment ? '' : '%'}</b>
-                {segment ? STATUS[segment] : 'complete'}
+                {segment ? STATUS[segment] : 'Total tasks'}
+                <b><CountUp value={segment ? count(segment) : issues.length} /></b>
               </p>
             </div>
-            <p className="ov-message" key={mark}>{message}</p>
             <ul className="ov-legend">
               {KEYS.map((k) => (
                 <li key={k} className={k}>
                   <button type="button" aria-pressed={segment === k} onClick={() => toggle(k)}>
-                    <i />{STATUS[k]}<b>{count(k)}</b>
+                    <i />{STATUS[k]}<b title={`${count(k)} tasks`}>{Math.round(share(k))}%</b>
                   </button>
                 </li>
               ))}
@@ -240,21 +276,25 @@ export default function Overview() {
           </section>
 
           <section className="ov-card">
-            <h2>Latest activity</h2>
+            <h2>Needs attention</h2>
+            <p className="ov-hint">High priority, or untouched for a week.</p>
             <ol className="ov-feed">
-              {recent.slice(0, 6).map((i) => (
-                <li key={i.id} className={i.status}>
-                  <Link to={`/projects/${i.projectId}/issues/${i.id}`}>
-                    <strong>{i.title}</strong> {i.createdAt === i.updatedAt ? 'was created' : `updated · ${STATUS[i.status]}`}
-                    <small>{rows.find((r) => r.id === i.projectId)?.name} · {day(i.updatedAt)}</small>
-                  </Link>
-                </li>
+              {attention.slice(0, 5).map(({ i, why }) => (
+                <li key={i.id} className={i.status}><Link to={`/projects/${i.projectId}/issues/${i.id}`}><strong>{i.title}</strong><small>{i.key} · {why}{i.assigneeId ? '' : ' · unassigned'}</small></Link></li>
               ))}
             </ol>
-            {!recent.length && <p className="ov-none">Nothing yet.</p>}
+            {!attention.length && <p className="ov-none">All clear right now.</p>}
+          </section>
+
+          <section className="ov-card">
+            <h2>Latest activity</h2>
+            <ol className="ov-feed ov-log">
+              {recent.slice(0, 6).map((i) => <Activity key={i.id} issue={i} />)}
+              <li className="ov-none">No activity yet.</li>
+            </ol>
           </section>
         </aside>
-      </div>
+      </div>}
     </div>
   );
 }

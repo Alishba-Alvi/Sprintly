@@ -311,3 +311,59 @@
 .ov .ov-key { font-size: 12px; font-variant-numeric: tabular-nums; }
 .ov .ov-feed li { font-size: 13px; line-height: 1.55; }
 .ov .ov-feed small { font-size: 12px; }
+/* Greeting, filters and states */
+.ov-hello { margin-right: auto; }
+.ov .ov-head .ov-hello h1 { margin: 0; }
+.ov-hello p { margin: 2px 0 0; font-size: 13px; color: var(--soft); }
+.ov-menu p { margin: 0; padding: 6px 10px; font-size: 12px; color: var(--soft); }
+.ov-menu a { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 13px; }
+.ov-menu a:hover, .ov-menu a:focus-visible { background: #f8ecef; }
+.ov-fail { padding: 12px 16px; border-radius: 12px; background: #fde4e1; }
+.ov-wait { display: grid; gap: 16px; }
+.ov-wait i { height: 130px; border-radius: 16px; background: #fff; animation: ov-wait 1.2s ease-in-out infinite alternate; }
+@keyframes ov-wait { to { opacity: 0.45; } }
+.ov .ov-table h2 { display: flex; align-items: center; gap: 8px; }
+.ov-who { margin-left: auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: #f4f2f5; }
+.ov-who button, .ov-more { border: 0; border-radius: 99px; padding: 5px 12px; background: none; font: 600 12px var(--font-sans); color: #5c5763; cursor: pointer; }
+.ov-who button[aria-pressed='true'], .ov-more { background: #7c2438; color: #fff; }
+.ov-more { margin-top: 10px; }
+.ov-log { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
+.ov-log li.ov-none:not(:only-child) { display: none; }
+/* Opening or closing the sidebar only changes widths: nothing moves to another row */
+@media (min-width: 1101px) {
+  .ov .ov-projects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ov .ov-table table { width: 100%; table-layout: fixed; }
+  .ov .ov-table :is(th, td) { padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ov .ov-table th:first-child { width: 33%; }
+  .ov .ov-table th:nth-child(5) { width: 17%; }
+  .ov .ov-table th:last-child { width: 8%; }
+}
+/* Calm type: one family, nothing heavier than semibold */
+.ov :is(h1, h2, b, strong, .ov-gauge p, .ov-hello p) { font-family: var(--font-sans); letter-spacing: -0.005em; }
+.ov .ov-head .ov-hello h1 { font-size: 22px; font-weight: 500; line-height: 1.3; letter-spacing: -0.015em; color: #2b262e; }
+.ov .ov-hello p { margin: 0; font-size: 13px; }
+.ov .ov-hello p b { font-weight: 500; }
+.ov .ov-main h2, .ov aside h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.ov .ov-table h2 small { padding: 2px 8px; border-radius: 99px; background: #f4f2f5; font-weight: 500; font-size: 11.5px; }
+.ov aside .ov-hint { margin: 2px 0 6px; font-size: 12px; color: var(--soft); }
+.ov .ov-stats button, .ov .ov-stats button:hover { padding: 10px 14px; }
+.ov .ov-stats strong { margin-top: 4px; font-size: 22px; font-weight: 500; }
+.ov .ov-stats small { margin-top: 0; font-size: 11.5px; }
+/* Folders keep their own size instead of stretching across the row */
+.ov .ov-projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 220px)); gap: 16px 12px; padding-top: 8px; }
+.ov .ov-folder strong { font-size: 14px; font-weight: 600; }
+/* Progress: a broad arc and a tight legend */
+@media (min-width: 1101px) { .ov .ov-grid { grid-template-columns: minmax(0, 1fr) 290px; } }
+.ov .ov-gauge { width: 100%; max-width: 250px; margin: 6px auto 4px; }
+.ov .ov-gauge svg { width: 100%; }
+.ov .ov-gauge p { font-size: 12px; font-weight: 400; color: var(--soft); }
+.ov .ov-gauge p b { display: block; font-size: 22px; font-weight: 600; color: #26232a; }
+.ov .ov-legend button { padding-block: 1px; font-size: 12.5px; }
+.ov .ov-legend b { font-weight: 500; }
+/* Short folders and a short progress card */
+.ov .ov-folder { min-height: 0; gap: 4px; padding: 10px 12px; row-gap: 4px; }
+.ov .ov-folder > * { margin-block: 0; }
+.ov .ov-folder strong, .ov .ov-folder small { padding-block: 0; }
+.ov .ov-legend { display: block; gap: 0; }
+.ov .ov-legend li { margin: 0; padding: 0; border: 0; min-height: 0; }
+.ov .ov-legend button { min-height: 0; height: 24px; padding-block: 0; }
