@@ -19,6 +19,7 @@ import { ALLOWED_TRANSITIONS } from '../utils/issue-status';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { Logo } from '../components/Logo';
 import './backlog.css';
 
 const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
@@ -361,12 +362,75 @@ export default function BacklogPage() {
     );
   };
 
+  // The sprint the team is working on now leads the page.
+  const current = open.find((s) => s.status === 'active') ?? open[0];
+  const LANES = [
+    { key: 'todo', label: 'To do', has: ['to_do'], empty: 'Nothing waiting' },
+    { key: 'doing', label: 'In progress', has: ['in_progress', 'in_review'], empty: 'Start something from To do' },
+    { key: 'done', label: 'Done', has: ['done'], empty: 'Finished work lands here' },
+  ];
+  const NEXT: Partial<Record<Issue['status'], [Issue['status'], string]>> = {
+    to_do: ['in_progress', 'Start'], in_progress: ['in_review', 'Send to review'], in_review: ['done', 'Mark done'],
+  };
+
+  const focus = (sprint: (typeof open)[number]) => {
+    const items = all.filter((i) => i.sprintId === sprint.id);
+    const done = items.filter((i) => i.status === 'done').length;
+    const active = sprint.status === 'active';
+    const gap = Math.round((day(active ? sprint.endDate : sprint.startDate).getTime() - day(iso(0)).getTime()) / 86400000);
+    const [figure, words] = active
+      ? gap < 0 ? [-gap, -gap === 1 ? 'day overdue' : 'days overdue'] : [gap, gap === 1 ? 'day left' : 'days left']
+      : gap > 0 ? [gap, gap === 1 ? 'day to start' : 'days to start'] : [items.length, items.length === 1 ? 'issue ready' : 'issues ready'];
+    return (
+      <section className="bl-focus" data-late={(active && gap < 0) || undefined} aria-label={sprint.name} {...zone(sprint.id)}>
+        <header>
+          <strong key={figure}>{figure}</strong>
+          <div>
+            <h2>{words}</h2>
+            <p>{sprint.name}, {short(sprint.startDate)} to {short(sprint.endDate)}. {done} of {items.length} done.</p>
+          </div>
+          {sprintActions(sprint, items)}
+        </header>
+        <div className="bl-steps" aria-hidden="true">
+          {[...items].sort((a, b) => Number(b.status === 'done') - Number(a.status === 'done')).map((i) => <i key={i.id} data-s={i.status} />)}
+        </div>
+        <div className="bl-lanes">
+          {LANES.map((lane) => {
+            const cards = items.filter((i) => lane.has.includes(i.status) && matches(i)).sort(byPriority);
+            return (
+              <div key={lane.key} className="bl-lane" data-lane={lane.key}>
+                <h3>{lane.label}<b key={cards.length}>{cards.length}</b></h3>
+                {cards.map((issue) => {
+                  const Priority = PRIORITY_ICON[issue.priority];
+                  const next = NEXT[issue.status];
+                  return (
+                    <article key={issue.id} className={landed === issue.id ? 'bl-card landed' : 'bl-card'} draggable={canWrite && !busy}
+                      onDragStart={(e) => { e.dataTransfer.setData('text/plain', issue.key); setDragged(issue); }}
+                      onDragEnd={() => { setDragged(null); setOver(null); }}>
+                      <div>
+                        {typeMark(issue.type)}<small>{issue.key}</small>
+                        <span className="bl-prio" data-p={issue.priority} title={`${PRIORITY_LABEL[issue.priority]} priority`}><Priority size={16} aria-label={`${PRIORITY_LABEL[issue.priority]} priority`} /></span>
+                      </div>
+                      <Link to={`/projects/${projectId}/issues/${issue.id}`} draggable={false}>{issue.title}</Link>
+                      {canWrite && next && <button type="button" data-to={next[0]} onClick={() => void setStatus(issue, next[0])}>{next[1]}</button>}
+                    </article>
+                  );
+                })}
+                {!cards.length && <p>{filtering ? 'No matches' : lane.empty}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
   const people = (members.data ?? []).slice(0, 4);
 
   return (
     <div className="bl">
       <div className="bl-bar">
-        <span className="bl-mark" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className="bl-logo" aria-hidden="true"><Logo size={38} /></span>
         <h1>Backlog</h1>
         <label className="bl-search">
           <Search size={14} aria-hidden="true" />
@@ -392,7 +456,8 @@ export default function BacklogPage() {
           <div className="bl-skeleton" aria-label="Loading backlog" />
         ) : (
           <>
-            {open.map((s) => {
+            {current && focus(current)}
+            {open.filter((s) => s.id !== current?.id).map((s) => {
               const items = all.filter((i) => i.sprintId === s.id);
               return section(s.id, s.name, items,
                 <>{s.status === 'active' && <em>Active</em>}<span>{short(s.startDate)} – {short(s.endDate)}</span></>,
