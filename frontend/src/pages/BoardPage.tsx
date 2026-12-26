@@ -15,7 +15,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Bookmark, Bug, Check, Eye, Play, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
+import { Bookmark, Bug, Check, Eye, Filter, Play, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
 import './board.css';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, type IssueStatus } from '../utils/issue-status';
 
@@ -61,6 +61,9 @@ function StageDial({ status }: { status: IssueStatus }) {
   );
 }
 
+// How far along the workflow each status is.
+const STAGE: Record<IssueStatus, number> = { to_do: 0, in_progress: 40, in_review: 75, done: 100 };
+
 const NEXT: Partial<Record<IssueStatus, IssueStatus>> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done' };
 const BARS = { low: 1, medium: 2, high: 3, critical: 4 };
 
@@ -88,6 +91,10 @@ function BoardCard({ projectId, issue, draggable, isDragging, landed, onDragStar
         </span>
       )}
       <Link to={`/projects/${projectId}/issues/${issue.id}`} draggable={false}>{issue.title}</Link>
+      <div className="bd-stage">
+        <span>Stage<b>{STAGE[issue.status]}%</b></span>
+        <i><i style={{ width: `${STAGE[issue.status]}%` }} /></i>
+      </div>
       <div className="bd-meta">
         <span className="bd-type" data-t={issue.type}><TypeIcon size={13} />{issue.type}</span>
         <span className="bd-prio" data-p={issue.priority}>
@@ -130,6 +137,7 @@ function BoardPage() {
   const [toast, setToast] = useState<{ id: string; from: IssueStatus; to: IssueStatus } | null>(null);
   const [query, setQuery] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
+  const [prio, setPrio] = useState('');
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const searchRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLInputElement>(null);
@@ -235,7 +243,7 @@ function BoardPage() {
   const undoTo = toast && (ALLOWED_TRANSITIONS[toast.to].includes(toast.from) ? toast.from : ALLOWED_TRANSITIONS[toast.to][0]);
   const needle = query.trim().toLowerCase();
   const visible = (i: Issue) =>
-    (!onlyMine || i.assigneeId === userId) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle));
+    (!onlyMine || i.assigneeId === userId) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle));
 
   const totalIssues = columns?.reduce((sum, c) => sum + c.issues.length, 0) ?? 0;
   const showNewIssueButton = isReady && canWrite;
@@ -250,6 +258,13 @@ function BoardPage() {
               <Search size={16} aria-hidden="true" />
               <input ref={searchRef} type="search" aria-label="Search the board" placeholder="Find an issue" value={query} onChange={(e) => setQuery(e.target.value)} />
               <kbd>/</kbd>
+            </label>
+            <label className="bd-filter">
+              <Filter size={15} aria-hidden="true" />
+              <select aria-label="Filter by priority" value={prio} onChange={(e) => setPrio(e.target.value)}>
+                <option value="">All priorities</option>
+                {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}
+              </select>
             </label>
             <button type="button" className="bd-mine" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>
               <i><UserRound size={15} /></i>My issues

@@ -1,3 +1,4 @@
+import './nova.css';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom';
 import { useSelector, shallowEqual } from 'react-redux';
@@ -24,7 +25,7 @@ export function Sidebar() {
   const boards = useSelector((s: RootState) => projects.map((p) => api.endpoints.getBoard.select(p.id)(s).data), shallowEqual);
   const sprints = useSelector((s: RootState) => projects.map((p) => api.endpoints.listSprints.select(p.id)(s).data), shallowEqual);
   const [logout] = useLogoutUserMutation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [menu, setMenu] = useState<'new' | 'tasks' | null>(null);
   const openId = useMatch('/projects/:projectId/*')?.params.projectId;
   const issueId = useMatch('/projects/:projectId/issues/:issueId')?.params.issueId;
