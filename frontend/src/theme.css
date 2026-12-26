@@ -10,7 +10,6 @@ html:root {
   --priority-high: #b8470f; --priority-high-dim: #fcece2; --priority-critical: #c02b2b; --priority-critical-dim: #fbe9e9;
   --type-task: #1d63c6; --type-task-dim: #e8f0fc; --type-bug: #c02b2b; --type-bug-dim: #fbe9e9;
   --type-story: #26743f; --type-story-dim: #e5f3e9; --type-epic: #7143b8; --type-epic-dim: #f1eafb;
-  --font-display: var(--font-sans);
 }
 
 /* Light sidebar */

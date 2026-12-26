@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { CalendarDays, Check, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Folder, Hourglass, Plus, UserRoundX } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Folder, Hourglass, Plus, UserRoundX } from 'lucide-react';
 import { api, useGetMyProjectsQuery, useListSprintsQuery, useTransitionIssueMutation, type Issue } from '../app/api';
 import type { RootState } from '../app/store';
-import { CountUp, Focus } from './Delight';
+import { CountUp } from './Delight';
 import './overview.css';
 
 const STATUS = { to_do: 'Not started', in_progress: 'In progress', in_review: 'In review', done: 'Completed' } as const;
@@ -62,13 +62,6 @@ export default function Overview() {
   const [metricName, metricList] = stats[metric];
   const listed = recent.filter((i) => (segment ? i.status === segment : metricList.some((m) => m.id === i.id)));
 
-  // Focus: your most urgent task, preferring work already under way.
-  const urgency = { critical: 0, high: 1, medium: 2, low: 3 };
-  const stage = { in_review: 0, in_progress: 1, to_do: 2, done: 3 };
-  const focus = issues
-    .filter((i) => i.assigneeId === me && i.status !== 'done')
-    .sort((a, b) => urgency[a.priority] - urgency[b.priority] || stage[a.status] - stage[b.status])[0];
-
   const percentDone = Math.round(share('done'));
   const [mark, message] =
     !issues.length ? [0, 'Add a task and the ring comes to life.']
@@ -105,10 +98,26 @@ export default function Overview() {
       {projects?.map((p) => <Load key={p.id} id={p.id} />)}
       <header className="ov-head">
         <h1>Dashboard</h1>
-        <select aria-label="Filter by project" value={only} onChange={(e) => setOnly(e.target.value)}>
-          <option value="">All projects</option>
-          {projects?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <button type="button" className="ov-pick" popoverTarget="ov-projects-menu"
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const menu = document.getElementById('ov-projects-menu')!;
+            menu.style.top = `${box.bottom + 6}px`;
+            menu.style.left = `${Math.max(8, box.right - 232)}px`;
+          }}>
+          {rows.find((r) => r.id === only)?.name ?? 'All projects'}
+          <ChevronDown size={15} aria-hidden="true" />
+        </button>
+        <div id="ov-projects-menu" popover="auto" className="ov-menu">
+          {[{ id: '', name: 'All projects', issues: rows.flatMap((r) => r.issues) }, ...rows].map((r, n) => (
+            <button key={r.id} type="button" aria-pressed={only === r.id} popoverTarget="ov-projects-menu" popoverTargetAction="hide" onClick={() => setOnly(r.id)}>
+              <i data-n={n % 4} aria-hidden="true" />
+              <span>{r.name}</span>
+              <small aria-label={`${r.issues.length} tasks`}>{r.issues.length}</small>
+              <Check size={14} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
         {target && <Link className="ov-btn main" to={`/projects/${target}/issues/new`}><Plus size={15} /> Create task</Link>}
         <Link className="ov-btn" to="/projects"><Plus size={15} /> Add project</Link>
       </header>
@@ -128,8 +137,6 @@ export default function Overview() {
 
       <div className="ov-grid">
         <div className="ov-main">
-          <Focus task={focus} />
-
           <ul className="ov-stats">
             {stats.map(([label, list, Icon]) => (
               <li key={label}>
@@ -201,18 +208,18 @@ export default function Overview() {
 
         <aside>
           <section className="ov-card">
-            <h2>Your momentum</h2>
-            <div className="ov-ring">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle cx="60" cy="60" r="48" className="base" />
+            <h2>Task progress</h2>
+            <div className="ov-gauge">
+              <svg viewBox="0 0 200 110" aria-hidden="true">
+                <path d="M16 100 A84 84 0 0 1 184 100" className="base" />
                 {KEYS.map((k, n) => share(k) > 0 && (
-                  <circle key={k} cx="60" cy="60" r="48" pathLength="100" transform="rotate(-90 60 60)"
+                  <path key={k} d="M16 100 A84 84 0 0 1 184 100" pathLength="100"
                     className={segment && segment !== k ? `${k} dim` : k}
                     strokeDasharray={`${Math.max(share(k) - 1, 0.5)} 200`}
                     strokeDashoffset={-KEYS.slice(0, n).reduce((t, x) => t + share(x), 0)}
                     onClick={() => toggle(k)}>
                     <title>{`${STATUS[k]}: ${count(k)} of ${issues.length}`}</title>
-                  </circle>
+                  </path>
                 ))}
               </svg>
               <p key={segment}>
