@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import { useGetMyProjectsQuery } from '../app/api';
-import './createProject.css';
+import './projects.css';
 import { ProjectCard } from '../components/ProjectCard';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
@@ -28,7 +28,7 @@ function ProjectsPage() {
               <input aria-label="Search projects" placeholder="Search projects" value={search} onChange={(e) => setSearch(e.target.value)} />
             </label>
           )}
-          <Link className="pj-new" to="/projects/new">New project</Link>
+          <Link className="pj-new" to={{ search: '?new=project' }}>New project</Link>
         </div>
 
         {isLoading && (
@@ -46,7 +46,7 @@ function ProjectsPage() {
             title="No projects yet"
             description="Create your first project to start organizing issues and inviting your team."
             action={
-              <Button variant="primary" onClick={() => navigate('/projects/new')}>
+              <Button variant="primary" onClick={() => navigate({ search: '?new=project' })}>
                 Create a project
               </Button>
             }
@@ -60,7 +60,7 @@ function ProjectsPage() {
             <ProjectCard key={project.id} project={project} index={index} />
           ))}
           {shown && shown.length > 0 && !search && (
-            <button type="button" className="new-tile" onClick={() => navigate('/projects/new')}>
+            <button type="button" className="new-tile" onClick={() => navigate({ search: '?new=project' })}>
               <Plus size={28} />
               Start a new project
             </button>

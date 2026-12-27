@@ -1,10 +1,14 @@
-import { Outlet, useLocation, useParams } from 'react-router-dom';
+import { Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { ProjectTabs } from './ProjectTabs';
+import { CreateProjectModal } from '../CreateProjectModal';
 
 export function AppLayout() {
   const location = useLocation();
   const { projectId } = useParams<{ projectId: string }>();
+
+  const [search, setSearch] = useSearchParams();
+  const closeModal = () => setSearch((p) => { p.delete('new'); return p; }, { replace: true });
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-canvas)' }}>
@@ -15,6 +19,7 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+      {search.get('new') === 'project' && <CreateProjectModal onClose={closeModal} />}
       <style>{`
         .route-transition {
           animation: route-enter var(--duration-base) var(--ease-out);

@@ -1,173 +1,72 @@
-.nv { width: 244px; flex-shrink: 0; height: 100vh; position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 16px 12px 12px; background: #fffdfb; border-right: 1px solid #e8ded6; color: #3b2a2e; font-size: 13.5px; transition: width 0.2s; }
+/* One quiet surface, one primary action. Wine marks what you can do and where you are. */
+.nv { width: 248px; flex-shrink: 0; height: 100vh; height: 100dvh; position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 10px; overflow: hidden; background: #fdfbfa; border-right: 1px solid #ece3e5; color: #3b2a2e; font-size: 13.5px; line-height: 1.3; transition: width 0.2s; }
 .nv a { color: inherit; text-decoration: none; }
 .nv button { font: inherit; color: inherit; cursor: pointer; }
-.nv :focus-visible { outline: 2px solid #7c2438; outline-offset: 2px; }
-.nv-brand, .nv-user { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
-.nv-brand { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #4a1423; }
-.nv-brand button, .nv-user button { margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: #8a7579; }
-.nv .nv-create { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; flex-shrink: 0; border: 0; border-radius: 10px; background: #7c2438; color: #fff; font-weight: 600; transition: background 0.15s; }
-.nv .nv-create:hover { background: #5e1a2b; }
-.nv nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; }
-.nv .nv-row { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: none; text-align: left; font-weight: 500; }
-.nv .nv-row > span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.nv .nv-row:hover, .nv-brand button:hover, .nv-user button:hover { background: #f6efec; }
-.nv .nv-row.active, .nv .nv-row[href].active { background: #f6e7ea; color: #7c2438; font-weight: 600; }
-.nv .nv-row.active::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #7c2438; }
-.nv-row > i { width: 20px; height: 20px; flex-shrink: 0; display: grid; place-items: center; border-radius: 6px; font: 700 8.5px var(--font-display); background: #fce4f1; color: #4a1423; }
-.nv-row > i + span { min-width: 0; }
-.nv-row[href*='/board']:nth-of-type(3n + 1) > i { background: #fcead6; }
-.nv-row[href*='/board']:nth-of-type(3n + 2) > i { background: #d6f0f3; }
-.nv-row b { min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #7c2438; color: #fff; font-size: 11px; text-align: center; }
-.nv-row small { color: #8a7579; font-size: 11px; font-weight: 500; }
-.nv-row[aria-expanded='true'] .nv-chev { rotate: 180deg; }
-.nv-head { display: flex; justify-content: space-between; align-items: center; margin: 18px 10px 6px; font-size: 12px; font-weight: 600; color: #8a7579; }
-.nv .nv-head a { color: #7c2438; font-size: 11px; }
-.nv-sub, .nv-pick { display: flex; flex-direction: column; gap: 1px; flex-shrink: 0; }
-.nv-sub { margin-left: 19px; padding-left: 8px; border-left: 1px solid #e8ded6; }
-.nv-pick { padding: 6px; border: 1px solid #e8ded6; border-radius: 10px; }
-.nv-sub a, .nv-pick a { display: block; padding: 7px 8px; border-radius: 7px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nv-sub a:hover, .nv-pick a:hover { background: #f6efec; }
-.nv-sub small { margin-right: 7px; font-size: 10.5px; color: #9a878b; }
-.nv-sub p, .nv-pick p { margin: 4px 8px; font-size: 12px; color: #8a7579; }
-.nv-user { padding-top: 12px; border-top: 1px solid #e8ded6; font-weight: 500; }
-.nv-min { width: 66px; padding-inline: 10px; }
+.nv :focus-visible { outline: 2px solid #7c2438; outline-offset: -2px; }
+
+.nv-brand, .nv-user { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 0 6px; }
+.nv-brand { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: #4a1423; }
+.nv-brand button, .nv-user button { margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: #7a666b; }
+.nv-brand button:hover, .nv-user button:hover { background: #f5ecee; color: #7c2438; }
+
+.nv-search { display: flex; align-items: center; gap: 8px; flex-shrink: 0; height: 34px; margin-top: 4px; padding: 0 10px; border: 1px solid #ece3e5; border-radius: 9px; background: #fff; color: #7a666b; }
+.nv-search:focus-within { border-color: #7c2438; color: #7c2438; }
+.nv .nv-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: #2c1c14; }
+
+.nv .nv-create { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; height: 36px; border: 0; border-radius: 9px; background: #7c2438; color: #fff; font-size: 13px; font-weight: 600; transition: background 0.15s; }
+.nv .nv-create:hover { background: #661d2e; }
+
+.nv nav { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.nv .nv-row { display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: none; text-align: left; font-weight: 500; transition: background 0.15s; }
+.nv .nv-row > svg { flex-shrink: 0; width: 18px; margin: 0 2px; color: #7a666b; }
+.nv .nv-row > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nv .nv-row:hover { background: #f7f0f1; }
+.nv .nv-row.active { background: #f5e6e9; color: #4a1423; font-weight: 600; }
+.nv .nv-row.active > svg { color: #7c2438; }
+.nv-row b { min-width: 18px; padding: 1px 5px; border-radius: 6px; background: #f5e6e9; color: #7c2438; font-size: 11px; text-align: center; }
+.nv-row small { flex-shrink: 0; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; color: #7a666b; }
+.nv .nv-row > svg.nv-chev { width: 12px; margin: 0; transition: rotate 0.15s; }
+.nv .nv-row[aria-expanded='true'] > svg.nv-chev { rotate: 180deg; }
+.nv .nv-mark { flex-shrink: 0; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: color-mix(in srgb, var(--mark), #fff 86%); color: color-mix(in srgb, var(--mark), #2c1c14 25%); font: 700 11px var(--font-display); font-style: normal; }
+
+.nv-head { display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin: 14px 0 4px; padding: 0 4px 0 8px; font-size: 12px; font-weight: 600; color: #7a666b; }
+.nv-head > span { margin-right: auto; }
+.nv .nv-head .nv-all { padding: 3px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 500; }
+.nv .nv-head .nv-add { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: #7c2438; }
+.nv .nv-head a:hover { background: #f5e6e9; color: #7c2438; }
+/* Only the project list scrolls; everything else stays put */
+.nv-projects { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.nv-projects:hover, .nv-projects:focus-within { scrollbar-color: #d9c3c8 transparent; }
+
+.nv-pick { display: flex; flex-direction: column; gap: 1px; flex-shrink: 0; max-height: 180px; overflow-y: auto; padding: 5px; border: 1px solid #ece3e5; border-radius: 9px; background: #fff; }
+.nv-pick a { display: block; flex-shrink: 0; padding: 6px 8px; border-radius: 6px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-pick a:hover { background: #f7f0f1; }
+.nv-pick p { margin: 4px 8px; font-size: 12px; color: #7a666b; }
+
+.nv-tasks { display: flex; flex-direction: column; flex-shrink: 0; max-height: 160px; overflow-y: auto; margin-left: 18px; padding-left: 8px; border-left: 1px solid #ece3e5; }
+.nv .nv-tasks a { display: flex; flex-shrink: 0; gap: 8px; padding: 5px 6px; border-radius: 6px; }
+.nv .nv-tasks a:hover { background: #f7f0f1; }
+.nv-tasks span { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; }
+.nv-tasks small { display: block; font-size: 11px; color: #7a666b; text-transform: capitalize; }
+.nv-tasks p { margin: 4px 6px; font-size: 12px; color: #7a666b; }
+.nv-state { flex-shrink: 0; color: #6f5b4c; }
+.nv-state.in_progress { color: #9c4a28; }
+.nv-state.in_review { color: #8a5a10; }
+.nv-state.done { color: #55632f; }
+
+.nv-user { padding-top: 10px; border-top: 1px solid #ece3e5; font-weight: 500; }
+
+.nv-min { width: 64px; padding-inline: 10px; }
 .nv-min .nv-text { display: none; }
 .nv-min .nv-brand, .nv-min .nv-user { flex-direction: column; padding-inline: 0; }
 .nv-min .nv-brand button, .nv-min .nv-user button { margin: 0; }
-.nv-min .nv-row { justify-content: center; }
-.nv-min .nv-row.active::before { left: -10px; }
+.nv-min .nv-row, .nv-min .nv-head { justify-content: center; }
+.nv-min .nv-head { padding: 0; }
 @media (max-width: 720px) {
-  .nv { width: 66px; padding-inline: 10px; }
+  .nv { width: 64px; padding-inline: 10px; }
   .nv .nv-text, .nv-brand button { display: none; }
   .nv-user { flex-direction: column; padding-inline: 0; }
   .nv-user button { margin: 0; }
+  .nv-row, .nv-head { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .nv, .nv * { transition: none !important; } }
-
-/* Search, softer highlights and the project card */
-.nv { width: 252px; background: #fff; border-right: 1px solid #dfe9e5; }
-.nv-search { display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 38px; padding: 0 11px; border: 1px solid #e8ded6; border-radius: 10px; color: #8a7579; }
-.nv-search:focus-within { border-color: #7c2438; }
-.nv-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: #3b2a2e; }
-.nv .nv-create { background: #fff; border: 1px solid #d9c3c8; color: #7c2438; }
-.nv .nv-create:hover { background: #7c2438; color: #fff; }
-.nv .nv-row { min-height: 42px; border-radius: 12px; }
-.nv .nv-row.active, .nv .nv-row[href].active { background: #7c2438; color: #fff; }
-.nv .nv-row.active::before { display: none; }
-.nv .nv-row.active small { color: #f6d9df; }
-.nv-row b { background: #fce4f1; color: #7c2438; }
-.nv-card { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; padding: 6px 0 4px; }
-.nv-card strong { font-size: 13px; }
-.nv .nv-card a { padding: 7px 22px; border: 1px solid #e8ded6; border-radius: 10px; font-size: 12px; font-weight: 600; }
-.nv .nv-card a:hover { border-color: #7c2438; color: #7c2438; }
-.nv-art { position: relative; width: 84px; height: 58px; }
-.nv-art i { position: absolute; width: 42px; height: 42px; border-radius: 11px; bottom: 4px; transition: rotate 0.3s, translate 0.3s; }
-.nv-art i:nth-child(1) { left: 4px; rotate: -16deg; background: #fbcfe4; }
-.nv-art i:nth-child(2) { left: 36px; rotate: 15deg; background: #c9edf0; }
-.nv-art i:nth-child(3) { left: 21px; bottom: 12px; background: #7c2438; }
-.nv-art i:nth-child(3)::after { content: ''; position: absolute; left: 15px; top: 10px; width: 9px; height: 17px; border: solid #fff; border-width: 0 3px 3px 0; rotate: 45deg; }
-.nv-card:hover i:nth-child(1) { rotate: -26deg; translate: -4px 0; }
-.nv-card:hover i:nth-child(2) { rotate: 25deg; translate: 4px 0; }
-.nv-min { width: 66px; }
-.nv-min .nv-card, .nv-min .nv-search { display: none; }
-@media (max-width: 720px) { .nv { width: 66px; } .nv .nv-card, .nv .nv-search, .nv .nv-pick { display: none; } }
-@media (max-height: 640px) { .nv-art { display: none; } }
-
-/* Project marks from the logo's tile shape, and a tidy Recent list */
-.nv .nv-row > i.nv-mark { width: 24px; height: 24px; margin-left: -3px; border-radius: 8px 8px 8px 2px; font: 700 12px var(--font-display); color: #fff; background: #7c2438; }
-.nv .nv-row > i.nv-mark.m1 { background: #b25a34; }
-.nv .nv-row > i.nv-mark.m2 { background: #56704a; }
-.nv .nv-row > i.nv-mark.m3 { background: #6d55a8; }
-.nv .nv-row.active > i.nv-mark { background: #fff; color: #7c2438; }
-.nv-recent { display: flex; flex-direction: column; flex-shrink: 0; }
-.nv .nv-recent a { display: flex; align-items: center; gap: 13px; min-height: 34px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
-.nv .nv-recent a:hover { background: #f6efec; }
-.nv-recent span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.nv-recent em { width: 8px; height: 8px; margin: 0 5px; flex-shrink: 0; border-radius: 3px; background: #e98ab4; }
-.nv-recent em.in_progress { background: #efa25c; }
-.nv-recent em.in_review { background: #3fb0ae; }
-.nv-recent em.done { background: #8f7be0; }
-
-/* Status icons in Recent */
-.nv-state { flex-shrink: 0; margin: 0 1px; color: #d9628f; }
-.nv-state.in_progress { color: #d9801c; }
-.nv-state.in_review { color: #238f8d; }
-.nv-state.done { color: #7059c9; }
-
-/* One focus ring on search */
-.nv .nv-search input, .nv .nv-search input:focus, .nv .nv-search input:focus-visible { outline: none; border: 0; box-shadow: none; }
-
-/* Project icons, matching Home and My tasks */
-.nv-pi { flex-shrink: 0; color: #7c2438; }
-.nv-pi.p1 { color: #b25a34; } .nv-pi.p2 { color: #56704a; } .nv-pi.p3 { color: #6d55a8; }
-.nv .nv-row.active .nv-pi { color: #fff; }
-
-/* My tasks */
-.nv-tasks { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; margin: 6px 0; }
-.nv .nv-tasks a { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid #ece3da; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(74, 20, 35, 0.05); transition: border-color 0.15s, translate 0.15s; }
-.nv .nv-tasks a:hover { border-color: #c9a9b0; translate: 0 -1px; }
-.nv-tasks .nv-state { margin-top: 1px; }
-.nv-tasks span { min-width: 0; flex: 1; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nv-tasks small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: #9a878b; text-transform: capitalize; }
-.nv-tasks p { margin: 4px 10px; font-size: 12px; color: #8a7579; }
-
-/* New project: a small button in the heading, apart from the project list */
-.nv .nv-head a:not(.nv-add) { margin-left: auto; margin-right: 8px; }
-.nv .nv-head .nv-add { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid #d9c3c8; border-radius: 7px; color: #7c2438; }
-.nv .nv-head .nv-add:hover, .nv .nv-head .nv-add.active { background: #7c2438; border-color: #7c2438; color: #fff; }
-/* Each project's mark is its own progress ring */
-.nv-ring { flex: none; }
-.ring-arc { transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.nv-ring { border-radius: 50%; }
-.nv .nv-row.active .nv-ring { background: #fff; }
-@media (prefers-reduced-motion: reduce) { .ring-arc { transition: none; } }
-
-/* ===== A warmer, livelier sidebar ===== */
-.nv { background: #fdf0f3; border-right: 1px solid #f3dbe2; }
-.nv .nv-search input { border-color: #f1d8df; background: #fff; }
-.nv .nv-create, .nv button.nv-create { border: 0; background: #7c2438; color: #fff; transition: translate 0.15s, scale 0.1s, background 0.15s; }
-.nv .nv-create:hover { background: #661d2e; color: #fff; translate: 0 -2px; }
-.nv .nv-create:active { scale: 0.97; }
-.nv .nv-create svg { transition: rotate 0.25s; }
-.nv .nv-create:hover svg { rotate: 90deg; }
-
-/* Each main icon gets its own colour chip */
-.nv a.nv-row[href='/dashboard'] > svg, .nv button.nv-row[title='My tasks'] > svg { box-sizing: content-box; width: 18px; height: 18px; padding: 6px; border-radius: 10px; transition: rotate 0.2s, scale 0.2s; }
-.nv a.nv-row[href='/dashboard'] > svg { background: #fde3cc; color: #a35410; }
-.nv button.nv-row[title='My tasks'] > svg { background: #d7efe8; color: #12705f; }
-.nv a.nv-row[href='/dashboard']:hover > svg, .nv button.nv-row[title='My tasks']:hover > svg { rotate: -8deg; scale: 1.1; }
-
-/* Rows lift into white; the current one stays there */
-.nv .nv-row { min-height: 42px; border-radius: 12px; transition: background 0.15s, translate 0.15s; }
-.nv .nv-row:hover { background: rgba(255, 255, 255, 0.7); translate: 3px 0; }
-.nv .nv-row.active, .nv .nv-row[href].active { background: #fff; color: #7c2438; box-shadow: inset 0 0 0 1px #f1d3dc; }
-.nv .nv-row.active::before { display: none; }
-.nv .nv-row svg.nv-ring { overflow: visible; transition: scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
-.nv .nv-row:hover svg.nv-ring { scale: 1.14; }
-.nv .nv-row small { padding: 1px 8px; border-radius: 99px; background: #fff; color: #7c2438; font-weight: 700; }
-.nv .nv-head { color: #9a6a75; }
-.nv .nv-user { padding-top: 12px; border-top-color: #f1d8df; }
-@media (prefers-reduced-motion: reduce) { .nv * { transition: none !important; } }
-
-/* Softer: near-white background and a pale pink main button */
-.nv { background: #fffafb; border-right-color: #f4e6ea; }
-.nv .nv-create, .nv button.nv-create { background: #fbe4ea; color: #7c2438; }
-.nv .nv-create:hover { background: #f8d8e0; color: #7c2438; }
-.nv .nv-row:hover { background: #fdf0f3; }
-.nv .nv-row.active, .nv .nv-row[href].active { background: #fdf0f3; box-shadow: none; }
-.nv .nv-row small { background: #fdf0f3; }
-
-/* White sidebar, burgundy main button */
-.nv { background: #fdfcfb; border-right-color: #eeebe8; }
-.nv .nv-create, .nv button.nv-create { background: #7c2438; color: #fff; }
-.nv .nv-create:hover { background: #661d2e; color: #fff; }
-.nv .nv-row:hover, .nv .nv-row small { background: #f6f4f2; }
-.nv .nv-row.active, .nv .nv-row[href].active { background: #f4f1ef; }
-.nv .nv-search input { border-color: #eae6e3; }
-.nv .nv-user { border-top-color: #eeebe8; }
-.nv .nv-head { color: #8a8385; }
-
-/* New project: sits under the list it adds to */
-.nv a.nv-newproject { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin-top: 8px; border-radius: 10px; background: #7c2438; color: #fff; font-weight: 600; transition: background 0.15s, scale 0.1s; }
-.nv a.nv-newproject:hover { background: #661d2e; color: #fff; }
-.nv a.nv-newproject:active { scale: 0.97; }

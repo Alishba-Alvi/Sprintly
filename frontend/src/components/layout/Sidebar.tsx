@@ -8,7 +8,16 @@ import { api, useGetMyProjectsQuery, useGetBoardQuery, useListSprintsQuery, useL
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
 import './nav.css';
-import { ProgressRing } from './ProgressRing';
+
+const TONES = ['#7c2438', '#9c4a28', '#55632f', '#5e3a70'];
+
+/** The project's initial on a soft tile of its own colour. */
+function Mark({ name, index }: { name: string; index: number }) {
+  let picked: string | null = null;
+  // The colour chosen at creation is kept in this browser only.
+  try { picked = localStorage.getItem(`sprintly-colour-${name}`); } catch { /* storage is optional */ }
+  return <i className="nv-mark" aria-hidden="true" style={{ '--mark': picked ?? TONES[index % TONES.length] } as React.CSSProperties}>{name.charAt(0).toUpperCase()}</i>;
+}
 
 const STATUS_ICONS = { to_do: CircleDashed, in_progress: CircleHalf, in_review: Circle, done: CheckCircle };
 
@@ -57,7 +66,7 @@ export function Sidebar() {
         <Logo size={28} />
         <span className="nv-text">Sprintly</span>
         <button type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(!collapsed)}>
-          <SidebarSimple size={18} weight="duotone" />
+          <SidebarSimple size={18} weight="regular" />
         </button>
       </div>
 
@@ -80,16 +89,16 @@ export function Sidebar() {
         <div className="nv-pick nv-text">
           <p>{projects.length ? 'Which project?' : 'Create a project first.'}</p>
           {projects.map((p) => <Link key={p.id} to={`/projects/${p.id}/issues/new`} onClick={() => setMenu(null)}>{p.name}</Link>)}
-          {!projects.length && <Link to="/projects/new">Create a project</Link>}
+          {!projects.length && <Link to={{ search: '?new=project' }}>Create a project</Link>}
         </div>
       )}
 
       <nav aria-label="Main">
         <NavLink to="/dashboard" className="nv-row" title="Home">
-          <House size={20} weight="duotone" /><span className="nv-text">Home</span>
+          <House size={18} weight="regular" /><span className="nv-text">Home</span>
         </NavLink>
         <button type="button" className="nv-row" title="My tasks" aria-expanded={menu === 'tasks'} onClick={() => toggle('tasks')}>
-          <CheckSquare size={20} weight="duotone" /><span className="nv-text">My tasks</span>
+          <CheckSquare size={18} weight="regular" /><span className="nv-text">My tasks</span>
           {mine.length > 0 && <b className="nv-text">{mine.length}</b>}
           <CaretDown size={14} className="nv-text nv-chev" />
         </button>
@@ -99,7 +108,7 @@ export function Sidebar() {
               const Icon = STATUS_ICONS[i.status];
               return (
                 <Link key={i.id} to={`/projects/${i.projectId}/issues/${i.id}`} title={i.title}>
-                  <Icon size={18} weight="duotone" className={`nv-state ${i.status}`} />
+                  <Icon size={18} weight="regular" className={`nv-state ${i.status}`} />
                   <span>{i.title}<small>{i.key} · {i.status.replace(/_/g, ' ')}</small></span>
                 </Link>
               );
@@ -108,10 +117,14 @@ export function Sidebar() {
           </div>
         )}
 
-        <div className="nv-head nv-text">
-          <span>Projects</span>
-          <Link to="/projects" title="View all projects">View all</Link>
+        <div className="nv-head">
+          <span className="nv-text">Projects</span>
+          <Link to="/projects" className="nv-all nv-text">View all</Link>
+          <Link to={{ search: '?new=project' }} className="nv-add" title="New project" aria-label="New project">
+            <Plus size={14} weight="bold" />
+          </Link>
         </div>
+        <div className="nv-projects">
         {projects.map((p, n) => {
           const list = boards[n]?.flatMap((c) => c.issues) ?? [];
           const sprint = sprints[n]?.find((s) => s.status === 'active');
@@ -120,20 +133,18 @@ export function Sidebar() {
           return (
             <Link key={p.id} to={`/projects/${p.id}/board`} className={p.id === openId ? 'nv-row active' : 'nv-row'}
               aria-current={p.id === openId ? 'page' : undefined} title={`${p.name}: ${sprint ? sprint.name + ', ' : ''}${pct}% done`}>
-              <ProgressRing pct={pct} index={n} name={p.name} /><span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
+              <Mark name={p.name} index={n} /><span className="nv-text">{p.name}</span>{pct > 0 && <small className="nv-text">{pct}%</small>}
             </Link>
           );
         })}
-        <NavLink to="/projects/new" className="nv-newproject" title="New project" aria-label="New project">
-          <Plus size={16} weight="bold" /><span className="nv-text">New project</span>
-        </NavLink>
+        </div>
       </nav>
 
       {user && (
         <div className="nv-user">
           <Avatar name={user.name || user.email} size={30} />
           <span className="nv-text">{user.name || user.email}</span>
-          <button type="button" aria-label="Log out" title="Log out" onClick={() => logout()}><SignOut size={18} weight="duotone" /></button>
+          <button type="button" aria-label="Log out" title="Log out" onClick={() => logout()}><SignOut size={18} weight="regular" /></button>
         </div>
       )}
     </aside>
