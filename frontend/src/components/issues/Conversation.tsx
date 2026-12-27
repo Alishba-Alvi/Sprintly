@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { ChatCircleDots, PaperPlaneRight, PencilSimple, Trash } from '@phosphor-icons/react';
+import { PencilSimple, Trash } from '@phosphor-icons/react';
 import { useCreateCommentMutation, useDeleteCommentMutation, useGetProjectMembersQuery, useListActivityQuery, useListCommentsQuery, useUpdateCommentMutation } from '../../app/api';
 import type { RootState } from '../../app/store';
 import { formatRelativeTime, resolveMemberName } from '../../utils/issue-activity';
 import { STATUS_LABELS } from '../../utils/issue-status';
 
-const QUICK = ['On it', 'Looks good', 'Blocked: ', 'Can you check this?'];
 const status = (raw: string | null) => (STATUS_LABELS as Record<string, string>)[raw ?? ''] ?? raw;
 
-/** Comments and history in one stream, oldest first, with the reply box pinned underneath. */
+/** Comments and Activity tabs, newest first, with the reply box on top. */
 export function Conversation({ projectId, issueId, canWrite, isLead }: { projectId: string; issueId: string; canWrite: boolean; isLead: boolean }) {
-  const me = useSelector((s: RootState) => s.auth.user?.id);
+  const user = useSelector((s: RootState) => s.auth.user);
+  const me = user?.id;
   const { data: members } = useGetProjectMembersQuery(projectId);
   const comments = useListCommentsQuery({ projectId, issueId, page: 1, limit: 100 });
   const activity = useListActivityQuery({ projectId, issueId, page: 1, limit: 20 });
@@ -22,19 +22,14 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const [editing, setEditing] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [history, setHistory] = useState(false);
-  const feed = useRef<HTMLOListElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
   const events = activity.currentData?.data.length ?? 0;
   const notes = comments.currentData?.data.length ?? 0;
-  const items = [
-    ...(comments.currentData?.data ?? []).map((c) => ({ at: c.createdAt, comment: c, event: null })),
-    ...(history ? activity.currentData?.data ?? [] : []).map((a) => ({ at: a.createdAt, comment: null, event: a })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
-
-  useEffect(() => {
-    feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' });
-  }, [items.length]);
+  const items = (history
+    ? (activity.currentData?.data ?? []).map((a) => ({ at: a.createdAt, comment: null, event: a }))
+    : (comments.currentData?.data ?? []).map((c) => ({ at: c.createdAt, comment: c, event: null }))
+  ).sort((a, b) => b.at.localeCompare(a.at));
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,12 +48,24 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
 
   return (
     <div className="cv">
-      <header>
-        <h2>Conversation</h2>
-        {events > 0 && <button type="button" aria-pressed={history} onClick={() => setHistory(!history)}>{history ? 'Hide history' : `History (${events})`}</button>}
-      </header>
-      <ol ref={feed}>
-        {!history && comments.currentData && !notes && <li className="cv-empty"><ChatCircleDots size={34} weight="duotone" />Start the conversation</li>}
+      <div className="cv-tabs">
+        <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Comments <b>{notes}</b></button>
+        <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Activity <b>{events}</b></button>
+      </div>
+
+      {canWrite && !history && (
+        <form onSubmit={send}>
+          <i aria-hidden="true">{(user?.name ?? '?').slice(0, 1).toUpperCase()}</i>
+          <textarea ref={box} rows={1} aria-label="Comment" placeholder="Write a comment…" value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+          <button type="submit" disabled={!text.trim() || creating.isLoading}>{editing ? 'Save' : 'Publish'}</button>
+          {editing && <button type="button" className="cv-cancel" onClick={() => { setEditing(null); setText(''); }}>Cancel</button>}
+        </form>
+      )}
+      {failed && <p role="alert">Could not send. Try again.</p>}
+
+      <ol>
+        {!history && comments.currentData && !notes && <li className="cv-empty">No comments yet. Be the first.</li>}
         {items.map(({ comment, event }) => {
           if (event) {
             const who = resolveMemberName(event.actorId, members);
@@ -88,22 +95,6 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
           );
         })}
       </ol>
-
-      {canWrite && (
-        <form onSubmit={send}>
-          <div className="cv-quick">
-            {editing
-              ? <button type="button" onClick={() => { setEditing(null); setText(''); }}>Cancel editing</button>
-              : QUICK.map((q) => <button key={q} type="button" onClick={() => { setText(q); box.current?.focus(); }}>{q.replace(': ', '')}</button>)}
-          </div>
-          <div className="cv-box">
-            <textarea ref={box} rows={1} aria-label="Comment" placeholder="Say something…" value={text} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-            <button type="submit" aria-label="Send" disabled={!text.trim() || creating.isLoading}><PaperPlaneRight size={17} weight="fill" /></button>
-          </div>
-          {failed && <p role="alert">Could not send. Try again.</p>}
-        </form>
-      )}
     </div>
   );
 }
