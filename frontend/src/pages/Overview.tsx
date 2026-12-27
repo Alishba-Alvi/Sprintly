@@ -7,6 +7,7 @@ import type { RootState } from '../app/store';
 import { CountUp } from './Delight';
 import { Activity } from './OverviewExtras';
 import './overview.css';
+import './softScroll.css';
 
 const STATUS = { to_do: 'Not started', in_progress: 'In progress', in_review: 'In review', done: 'Completed' } as const;
 const KEYS = Object.keys(STATUS) as Issue['status'][];
@@ -312,7 +313,7 @@ export default function Overview() {
 
           <section className="ov-card">
             <h2>Latest activity</h2>
-            <ol className="ov-feed ov-log">
+            <ol className="ov-feed ov-log soft-scroll">
               {recent.slice(0, 6).map((i) => <Activity key={i.id} issue={i} />)}
               <li className="ov-none">No activity yet.</li>
             </ol>
