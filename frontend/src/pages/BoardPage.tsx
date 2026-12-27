@@ -14,8 +14,7 @@ import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { EmptyState } from '../components/ui/EmptyState';
-import { Bookmark, Bug, Check, Eye, Play, Plus, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
+import { Bookmark, Bug, Check, Eye, Play, Plus, RefreshCw, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
 import './board.css';
 import './polish.css';
 import { PriorityMenu } from './BoardExtras';
@@ -35,6 +34,17 @@ const HINT = {
   in_review: 'Waiting to be checked',
   done: 'Finished',
 } as const;
+// On a brand-new board, each empty column says how work gets there.
+const HOW = {
+  in_progress: ['Nothing in progress', 'Press Start on a task to move it here.'],
+  in_review: ['Nothing to review', 'Send finished work here for a check.'],
+  done: ['Nothing done yet', 'Tasks you mark done collect here.'],
+} as const;
+const STARTERS = [
+  'Plan the first sprint', 'Invite the team', 'List what to build', 'Set up the repository',
+  'Sketch the first screen', 'Agree on a deadline', 'Write the project goal', 'Set up the database',
+  'Choose the colours and fonts', 'Draft the sign-up flow', 'Add a README', 'Decide how to test',
+];
 const GO_ICON: Partial<Record<IssueStatus, typeof Bug>> = { to_do: Play, in_progress: Eye, in_review: Check };
 
 // The dial fills as work moves forward: empty, half, three quarters, complete.
@@ -68,6 +78,25 @@ const STAGE: Record<IssueStatus, number> = { to_do: 0, in_progress: 40, in_revie
 
 const NEXT: Partial<Record<IssueStatus, IssueStatus>> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done' };
 const BARS = { low: 1, medium: 2, high: 3, critical: 4 };
+
+/** Three ideas, drawn at random each time a board is opened. */
+function Starters({ onPick }: { onPick: (text: string) => void }) {
+  const shuffle = () => [...STARTERS].sort(() => Math.random() - 0.5);
+  const [order, setOrder] = useState(shuffle);
+  return (
+    <div className="bd-starters">
+      <p>
+        Ideas to start with
+        <button type="button" onClick={() => setOrder((now) => [...now.slice(3), ...now.slice(0, 3)])}><RefreshCw size={12} />More ideas</button>
+      </p>
+      {order.slice(0, 3).map((text) => (
+        <button key={text} type="button" className="bd-idea" onClick={() => onPick(text)}>
+          <span>{text}</span><Plus size={15} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function BoardCard({ projectId, issue, draggable, isDragging, landed, onDragStart, onDragEnd, onAdvance }: {
   projectId: string;
@@ -130,7 +159,7 @@ function BoardPage() {
   const dispatch = useDispatch<AppDispatch>();
   const { canWrite, isReady } = useProjectRole(projectId);
 
-  const { data: columns, isLoading, error } = useGetBoardQuery(projectId!, {
+  const { currentData: columns, isFetching, error } = useGetBoardQuery(projectId!, {
     skip: !projectId,
   });
   const [transitionIssue] = useTransitionIssueMutation();
@@ -254,7 +283,7 @@ function BoardPage() {
     <div className="bd-page">
       <header className="bd-head">
         {isReady && !canWrite && <p>View only</p>}
-        {totalIssues > 0 && (
+        {columns && (
           <div className="bd-tools">
             <label className="bd-search">
               <Search size={16} aria-hidden="true" />
@@ -296,7 +325,7 @@ function BoardPage() {
           </div>
         )}
 
-        {isLoading && (
+        {isFetching && !columns && (
           <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)' }}>
             <div className="bd-grid" aria-label="Loading board">{[0, 1, 2, 3].map((n) => <div key={n} className="bd-skeleton" />)}</div>
           </div>
@@ -304,25 +333,7 @@ function BoardPage() {
 
         {error && <ErrorBanner message="Failed to load the board. Try refreshing." />}
 
-        {columns && totalIssues === 0 && (
-          <EmptyState
-            title="No issues yet"
-            description={
-              showNewIssueButton
-                ? 'Create the first issue and it will show up in the To Do column.'
-                : 'No issues have been created in this project yet.'
-            }
-            action={
-              showNewIssueButton ? (
-                <Link to={`/projects/${projectId}/issues/new`}>
-                  <Button variant="primary">Create an issue</Button>
-                </Link>
-              ) : undefined
-            }
-          />
-        )}
-
-        {columns && totalIssues > 0 && (
+        {columns && (
           <div className="bd-grid">
             {columns.map((column) => {
               const hint = HINT[column.status];
@@ -361,7 +372,7 @@ function BoardPage() {
                       </h2>
                       <p>{hint}</p>
                     </div>
-                    <span className="bd-share" style={{ width: `${(column.issues.length / totalIssues) * 100}%` }} />
+                    <span className="bd-share" style={{ width: `${(column.issues.length / (totalIssues || 1)) * 100}%` }} />
                   </div>
 
                     {column.status === 'to_do' && showNewIssueButton && (
@@ -395,7 +406,16 @@ function BoardPage() {
                       />
                     ))}
 
-                    {!column.issues.some(visible) && <p className="bd-empty">{isValidTarget ? 'Drop it here' : needle || onlyMine ? 'No matches' : 'Nothing here yet'}</p>}
+                    {!column.issues.some(visible) && (totalIssues > 0 || needle || onlyMine || prio || !showNewIssueButton ? (
+                      <p className="bd-empty">
+                        {isValidTarget ? 'Drop it here' : needle || onlyMine || prio ? 'No matches' : 'Nothing here yet'}
+                      </p>
+                    ) : column.status === 'to_do' ? (
+                      // Fills the box above, so it can be edited before pressing Enter.
+                      <Starters onPick={(text) => { setTitle(text); addRef.current?.focus(); }} />
+                    ) : (
+                      <div className="bd-slot"><strong>{HOW[column.status][0]}</strong><p>{HOW[column.status][1]}</p></div>
+                    ))}
                   </div>
 
                 </div>

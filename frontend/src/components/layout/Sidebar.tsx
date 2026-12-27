@@ -2,12 +2,13 @@ import './nova.css';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom';
 import { useSelector, shallowEqual } from 'react-redux';
-import { CaretDown, CheckCircle, CheckSquare, Circle, CircleDashed, CircleHalf, House, MagnifyingGlass, Plus, SidebarSimple, SignOut } from '@phosphor-icons/react';
+import { CaretDown, CheckCircle, CheckSquare, Circle, CircleDashed, CircleHalf, House, Plus, SidebarSimple, SignOut } from '@phosphor-icons/react';
 import type { RootState } from '../../app/store';
-import { api, useGetMyProjectsQuery, useGetBoardQuery, useListSprintsQuery, useLogoutUserMutation } from '../../app/api';
+import { api, useGetMyProjectsQuery, useGetBoardQuery, useListSprintsQuery, useGetProjectMembersQuery, useLogoutUserMutation } from '../../app/api';
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
 import './nav.css';
+import { SearchBox } from './SearchBox';
 
 const TONES = ['#7c2438', '#9c4a28', '#55632f', '#5e3a70'];
 
@@ -25,6 +26,7 @@ const STATUS_ICONS = { to_do: CircleDashed, in_progress: CircleHalf, in_review: 
 function Loader({ id }: { id: string }) {
   useGetBoardQuery(id);
   useListSprintsQuery(id);
+  useGetProjectMembersQuery(id);
   return null;
 }
 
@@ -47,9 +49,6 @@ export function Sidebar() {
   const mine = issues.filter((i) => i.assigneeId === user?.id && i.status !== 'done');
   // A menu needs the wide sidebar; on small screens, go to the project list instead.
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  const found = q ? issues.filter((i) => `${i.key} ${i.title}`.toLowerCase().includes(q)).slice(0, 6) : [];
   const toggle = (name: 'new' | 'tasks') => {
     if (window.matchMedia('(max-width: 720px)').matches) return navigate(openId && name === 'new' ? `/projects/${openId}/issues/new` : '/projects');
     setCollapsed(false);
@@ -70,17 +69,7 @@ export function Sidebar() {
         </button>
       </div>
 
-      <label className="nv-search nv-text">
-        <MagnifyingGlass size={16} />
-        <input aria-label="Search issues" placeholder="Search issues" value={query}
-          onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-      </label>
-      {q && (
-        <div className="nv-pick nv-text">
-          {found.map((i) => <Link key={i.id} to={`/projects/${i.projectId}/issues/${i.id}`} onClick={() => setQuery('')}>{i.key} · {i.title}</Link>)}
-          {!found.length && <p>No matching issues.</p>}
-        </div>
-      )}
+      <SearchBox issues={issues} projects={projects} />
 
       <button type="button" className="nv-create" title="New issue" onClick={create}>
         <Plus size={16} weight="bold" /><span className="nv-text">New issue</span>

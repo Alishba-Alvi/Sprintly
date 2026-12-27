@@ -29,7 +29,7 @@ function ProjectHead({ projectId }: { projectId: string }) {
   const date = (value: string) => new Date(`${value.slice(0, 10)}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return (
     <header className="ph">
-      <div>
+      <div key={projectId}>
         <h1>{project?.name}</h1>
         <p>
           <span className="ph-item"><Hash size={14} aria-hidden="true" />Key: <b>{project?.key}</b></span>

@@ -1,5 +1,5 @@
 /* One quiet surface, one primary action. Wine marks what you can do and where you are. */
-.nv { width: 248px; flex-shrink: 0; height: 100vh; height: 100dvh; position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 10px; overflow: hidden; background: #fdfbfa; border-right: 1px solid #ece3e5; color: #3b2a2e; font-size: 13.5px; line-height: 1.3; transition: width 0.2s; }
+.nv { width: 248px; flex-shrink: 0; height: 100vh; height: 100dvh; position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 10px; z-index: 20; background: #fdfbfa; border-right: 1px solid #ece3e5; color: #3b2a2e; font-size: 13.5px; line-height: 1.3; transition: width 0.2s; }
 .nv a { color: inherit; text-decoration: none; }
 .nv button { font: inherit; color: inherit; cursor: pointer; }
 .nv :focus-visible { outline: 2px solid #7c2438; outline-offset: -2px; }
@@ -9,9 +9,6 @@
 .nv-brand button, .nv-user button { margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: #7a666b; }
 .nv-brand button:hover, .nv-user button:hover { background: #f5ecee; color: #7c2438; }
 
-.nv-search { display: flex; align-items: center; gap: 8px; flex-shrink: 0; height: 34px; margin-top: 4px; padding: 0 10px; border: 1px solid #ece3e5; border-radius: 9px; background: #fff; color: #7a666b; }
-.nv-search:focus-within { border-color: #7c2438; color: #7c2438; }
-.nv .nv-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: #2c1c14; }
 
 .nv .nv-create { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; height: 36px; border: 0; border-radius: 9px; background: #7c2438; color: #fff; font-size: 13px; font-weight: 600; transition: background 0.15s; }
 .nv .nv-create:hover { background: #661d2e; }

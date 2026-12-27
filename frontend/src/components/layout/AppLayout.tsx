@@ -22,11 +22,11 @@ export function AppLayout() {
       {search.get('new') === 'project' && <CreateProjectModal onClose={closeModal} />}
       <style>{`
         .route-transition {
-          animation: route-enter var(--duration-base) var(--ease-out);
+          animation: route-enter 0.28s ease-out;
         }
         @keyframes route-enter {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
+          from { opacity: 0.35; }
+          to { opacity: 1; }
         }
         @media (prefers-reduced-motion: reduce) {
           .route-transition { animation: none; }
