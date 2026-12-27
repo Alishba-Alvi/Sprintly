@@ -1,26 +1,36 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   useCreateIssueMutation,
   useListIssuesQuery,
   useGetLabelsQuery,
 } from '../app/api';
 import { useProjectRole } from '../hooks/useProjectRole';
-import { PageHeader } from '../components/layout/PageHeader';
-import { Card } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
-import { Textarea } from '../components/ui/Textarea';
-import { Select } from '../components/ui/Select';
-import { Button } from '../components/ui/Button';
-import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { SkeletonCard } from '../components/ui/Skeleton';
+import { BookmarkSimple, Bug, CheckSquare, Lightning, X } from '@phosphor-icons/react';
+import BoardPage from './BoardPage';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import '../components/createProjectModal.css';
+import './createIssue.css';
+
+// Each type has its own board pastel and a deeper partner for text.
+const TYPES = [
+  ['task', 'Task', CheckSquare, '#c9edf7', '#0b736f'],
+  ['bug', 'Bug', Bug, '#fbdcf0', '#b02f5c'],
+  ['story', 'Story', BookmarkSimple, '#fbe6cc', '#96580b'],
+  ['epic', 'Epic', Lightning, '#dcd3fb', '#6443c4'],
+] as const;
+const PRIORITIES = [['low', '#c9edf7'], ['medium', '#fbe6cc'], ['high', '#fbdcf0'], ['critical', '#f6c9cf']] as const;
 
 function CreateIssuePage() {
   useDocumentTitle('New issue');
 
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
+
+  const location = useLocation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Back to wherever the person came from; a typed URL lands on the board.
+  const close = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
 
   const { canWrite, isReady } = useProjectRole(projectId);
 
@@ -55,6 +65,15 @@ function CreateIssuePage() {
 
   const epics = epicsResult?.data ?? [];
 
+  const open = isReady && canWrite;
+  useEffect(() => {
+    const el = dialog.current;
+    if (open && el && !el.open) {
+      el.showModal();
+      el.querySelector('input')?.focus();
+    }
+  }, [open]);
+
   const toggleLabel = (labelId: string) => {
     setLabelIds((prev) =>
       prev.includes(labelId) ? prev.filter((id) => id !== labelId) : [...prev, labelId],
@@ -63,6 +82,7 @@ function CreateIssuePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!title.trim() || isLoading) return;
     setCreateErrorMessage(null);
     try {
       const result = await createIssue({
@@ -85,138 +105,86 @@ function CreateIssuePage() {
     }
   };
 
-  // While we don't yet know the role, or we're about to redirect,
-  // show a neutral loading state instead of a flash of the real form.
-  if (!isReady || !canWrite) {
-    return (
-      <div style={{ padding: 'var(--space-6)', maxWidth: 640 }}>
-        <SkeletonCard />
-      </div>
-    );
-  }
+  const [, , TypeIcon, soft, tone] = TYPES.find(([id]) => id === type) ?? TYPES[0];
+  const chip = (name: string, id: string, label: string, checked: boolean, pick: () => void, colour?: string) => (
+    <label key={id} className="cim-chip" style={colour ? ({ '--chip': colour } as React.CSSProperties) : undefined}>
+      <input type="radio" name={name} checked={checked} onChange={pick} />
+      {label}
+    </label>
+  );
 
   return (
-    <div>
-      <PageHeader
-        title="New issue"
-        breadcrumbs={[
-          { label: 'Projects', to: '/projects' },
-          { label: 'Issues', to: `/projects/${projectId}/issues` },
-          { label: 'New' },
-        ]}
-      />
+    <>
+      <BoardPage />
+      {open && (
+        <dialog ref={dialog} className="cpm cim" aria-labelledby="cim-title" onCancel={(e) => { e.preventDefault(); close(); }}
+          style={{ '--soft': soft, '--tone': tone } as React.CSSProperties}>
+          <form onSubmit={handleSubmit}>
+            <button type="button" className="cpm-close" aria-label="Close" onClick={close}><X size={18} /></button>
+            <div className="cpm-body">
+              <header className="cpm-head">
+                <span key={type} className="cpm-icon" aria-hidden="true"><TypeIcon size={20} /></span>
+                <h2 id="cim-title">Create task</h2>
+              </header>
 
-      <div style={{ padding: 'var(--space-6)', maxWidth: 640 }}>
-        <Card padding="lg">
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <Input
-              label="Title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={200}
-              placeholder="A short, clear summary"
-              required
-            />
+              <label className="cpm-field">
+                <span>Title</span>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="What needs doing?" autoComplete="off" required />
+              </label>
 
-            <Textarea
-              label="Description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add more detail (optional)"
-            />
-
-            <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
-              <div style={{ flex: 1 }}>
-                <Select label="Type" value={type} onChange={(e) => setType(e.target.value)}>
-                  <option value="task">Task</option>
-                  <option value="bug">Bug</option>
-                  <option value="story">Story</option>
-                  <option value="epic">Epic</option>
-                </Select>
-              </div>
-              <div style={{ flex: 1 }}>
-                <Select label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
-                </Select>
-              </div>
-            </div>
-
-            {type !== 'epic' && epicsError && (
-              <ErrorBanner message="Could not load epics for this project. You can still create the issue without one." />
-            )}
-            {type !== 'epic' && !epicsError && epics.length > 0 && (
-              <Select label="Epic (optional)" value={epicId} onChange={(e) => setEpicId(e.target.value)}>
-                <option value="">No epic</option>
-                {epics.map((epic) => (
-                  <option key={epic.id} value={epic.id}>
-                    {epic.key} — {epic.title}
-                  </option>
+              <fieldset className="cim-group">
+                <legend>Type</legend>
+                {TYPES.map(([id, label, Icon, bg]) => (
+                  <label key={id} className="cim-chip" style={{ '--chip': bg } as React.CSSProperties}>
+                    <input type="radio" name="type" checked={type === id} onChange={() => setType(id)} />
+                    <Icon size={15} aria-hidden="true" />{label}
+                  </label>
                 ))}
-              </Select>
-            )}
+              </fieldset>
 
-            {labelsError && (
-              <ErrorBanner message="Could not load labels for this project." />
-            )}
-            {!labelsError && labels && labels.length > 0 && (
-              <div>
-                <label
-                  style={{
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: 500,
-                    color: 'var(--text-secondary)',
-                    display: 'block',
-                    marginBottom: 'var(--space-2)',
-                  }}
-                >
-                  Labels
-                </label>
-                <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                  {labels.map((label) => {
-                    const active = labelIds.includes(label.id);
-                    return (
-                      <button
-                        key={label.id}
-                        type="button"
-                        onClick={() => toggleLabel(label.id)}
-                        style={{
-                          padding: '5px 12px',
-                          borderRadius: 999,
-                          fontSize: 'var(--text-sm)',
-                          fontWeight: 500,
-                          border: `1px solid ${active ? 'var(--accent)' : 'var(--border-strong)'}`,
-                          background: active ? 'var(--accent-dim)' : 'transparent',
-                          color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                          transition: 'all var(--duration-fast) var(--ease-out)',
-                        }}
-                      >
-                        {label.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              <fieldset className="cim-group">
+                <legend>Priority</legend>
+                {PRIORITIES.map(([id, bg]) => chip('priority', id, id[0].toUpperCase() + id.slice(1), priority === id, () => setPriority(id), bg))}
+              </fieldset>
 
-            {createErrorMessage && <ErrorBanner message={createErrorMessage} />}
+              <label className="cpm-field">
+                <span>Description <em>optional</em></span>
+                <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add any detail" />
+              </label>
 
-            <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-2)' }}>
-              <Button type="submit" variant="primary" loading={isLoading}>
-                Create issue
-              </Button>
-              <Link to={`/projects/${projectId}/issues`}>
-                <Button type="button" variant="secondary">
-                  Cancel
-                </Button>
-              </Link>
+              {type !== 'epic' && epicsError && <p role="alert" className="cpm-error">Epics didn’t load. You can still create the task without one.</p>}
+              {type !== 'epic' && epics.length > 0 && (
+                <fieldset className="cim-group">
+                  <legend>Epic</legend>
+                  {chip('epic', 'none', 'None', !epicId, () => setEpicId(''))}
+                  {epics.map((epic) => chip('epic', epic.id, epic.title, epicId === epic.id, () => setEpicId(epic.id), '#dcd3fb'))}
+                </fieldset>
+              )}
+
+              {labelsError && <p role="alert" className="cpm-error">Labels didn’t load.</p>}
+              {!!labels?.length && (
+                <fieldset className="cim-group">
+                  <legend>Labels</legend>
+                  {labels.map((label) => (
+                    <label key={label.id} className="cim-chip">
+                      <input type="checkbox" checked={labelIds.includes(label.id)} onChange={() => toggleLabel(label.id)} />
+                      {label.name}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {createErrorMessage && <p role="alert" className="cpm-error">{createErrorMessage}</p>}
             </div>
+
+            <footer className="cpm-foot">
+              <span />
+              <button type="button" className="cpm-cancel" onClick={close}>Cancel</button>
+              <button type="submit" className="cpm-primary" disabled={!title.trim() || isLoading}>{isLoading ? 'Creating…' : 'Create'}</button>
+            </footer>
           </form>
-        </Card>
-      </div>
-    </div>
+        </dialog>
+      )}
+    </>
   );
 }
 

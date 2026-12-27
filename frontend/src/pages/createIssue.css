@@ -1,0 +1,14 @@
+/* The project dialog's shell, a little wider, with tappable choices instead of dropdowns */
+.cim { width: min(560px, calc(100vw - 32px)); }
+.cim .cpm-body { gap: 12px; }
+.cim .cpm-icon { animation: cim-pop 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.cim-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.cim-group legend { float: left; width: 62px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cim-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; padding: 0 13px; border-radius: 99px; background: #f6f8f7; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background 0.2s, translate 0.15s; }
+.cim-chip:hover { translate: 0 -2px; }
+.cim-chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cim-chip:has(:checked) { background: var(--chip, #f3dfe4); font-weight: 600; animation: cim-pop 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.cim-chip:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cim .cpm-foot { position: sticky; bottom: 0; background: #fff; padding-top: 10px; }
+@keyframes cim-pop { from { scale: 0.88; } }
+@media (prefers-reduced-motion: reduce) { .cim-chip, .cim .cpm-icon { animation: none; transition: none; } }
