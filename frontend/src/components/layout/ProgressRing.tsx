@@ -2,8 +2,11 @@
 const TONES = ['#7c2438', '#b25a34', '#5d7049', '#6d55a8'];
 
 /** A project avatar: its initial on a soft disc, with progress drawn round it. */
-export function ProgressRing({ pct, index, name }: { pct: number; index: number; name: string }) {
-  const tone = TONES[index % TONES.length];
+export function ProgressRing({ pct, index, name, colour }: { pct: number; index: number; name: string; colour?: string }) {
+  // A colour picked at creation wins. It is kept in this browser only.
+  let picked: string | null = null;
+  try { picked = localStorage.getItem(`sprintly-colour-${name}`); } catch { /* storage is optional */ }
+  const tone = colour ?? picked ?? TONES[index % TONES.length];
   const done = pct >= 100;
   return (
     <svg className="nv-ring" viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true" style={{ marginLeft: -5 }}>

@@ -121,3 +121,53 @@
 .nv-ring { border-radius: 50%; }
 .nv .nv-row.active .nv-ring { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .ring-arc { transition: none; } }
+
+/* ===== A warmer, livelier sidebar ===== */
+.nv { background: #fdf0f3; border-right: 1px solid #f3dbe2; }
+.nv .nv-search input { border-color: #f1d8df; background: #fff; }
+.nv .nv-create, .nv button.nv-create { border: 0; background: #7c2438; color: #fff; transition: translate 0.15s, scale 0.1s, background 0.15s; }
+.nv .nv-create:hover { background: #661d2e; color: #fff; translate: 0 -2px; }
+.nv .nv-create:active { scale: 0.97; }
+.nv .nv-create svg { transition: rotate 0.25s; }
+.nv .nv-create:hover svg { rotate: 90deg; }
+
+/* Each main icon gets its own colour chip */
+.nv a.nv-row[href='/dashboard'] > svg, .nv button.nv-row[title='My tasks'] > svg { box-sizing: content-box; width: 18px; height: 18px; padding: 6px; border-radius: 10px; transition: rotate 0.2s, scale 0.2s; }
+.nv a.nv-row[href='/dashboard'] > svg { background: #fde3cc; color: #a35410; }
+.nv button.nv-row[title='My tasks'] > svg { background: #d7efe8; color: #12705f; }
+.nv a.nv-row[href='/dashboard']:hover > svg, .nv button.nv-row[title='My tasks']:hover > svg { rotate: -8deg; scale: 1.1; }
+
+/* Rows lift into white; the current one stays there */
+.nv .nv-row { min-height: 42px; border-radius: 12px; transition: background 0.15s, translate 0.15s; }
+.nv .nv-row:hover { background: rgba(255, 255, 255, 0.7); translate: 3px 0; }
+.nv .nv-row.active, .nv .nv-row[href].active { background: #fff; color: #7c2438; box-shadow: inset 0 0 0 1px #f1d3dc; }
+.nv .nv-row.active::before { display: none; }
+.nv .nv-row svg.nv-ring { overflow: visible; transition: scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.nv .nv-row:hover svg.nv-ring { scale: 1.14; }
+.nv .nv-row small { padding: 1px 8px; border-radius: 99px; background: #fff; color: #7c2438; font-weight: 700; }
+.nv .nv-head { color: #9a6a75; }
+.nv .nv-user { padding-top: 12px; border-top-color: #f1d8df; }
+@media (prefers-reduced-motion: reduce) { .nv * { transition: none !important; } }
+
+/* Softer: near-white background and a pale pink main button */
+.nv { background: #fffafb; border-right-color: #f4e6ea; }
+.nv .nv-create, .nv button.nv-create { background: #fbe4ea; color: #7c2438; }
+.nv .nv-create:hover { background: #f8d8e0; color: #7c2438; }
+.nv .nv-row:hover { background: #fdf0f3; }
+.nv .nv-row.active, .nv .nv-row[href].active { background: #fdf0f3; box-shadow: none; }
+.nv .nv-row small { background: #fdf0f3; }
+
+/* White sidebar, burgundy main button */
+.nv { background: #fdfcfb; border-right-color: #eeebe8; }
+.nv .nv-create, .nv button.nv-create { background: #7c2438; color: #fff; }
+.nv .nv-create:hover { background: #661d2e; color: #fff; }
+.nv .nv-row:hover, .nv .nv-row small { background: #f6f4f2; }
+.nv .nv-row.active, .nv .nv-row[href].active { background: #f4f1ef; }
+.nv .nv-search input { border-color: #eae6e3; }
+.nv .nv-user { border-top-color: #eeebe8; }
+.nv .nv-head { color: #8a8385; }
+
+/* New project: sits under the list it adds to */
+.nv a.nv-newproject { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin-top: 8px; border-radius: 10px; background: #7c2438; color: #fff; font-weight: 600; transition: background 0.15s, scale 0.1s; }
+.nv a.nv-newproject:hover { background: #661d2e; color: #fff; }
+.nv a.nv-newproject:active { scale: 0.97; }

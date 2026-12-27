@@ -1,20 +1,49 @@
-.np { display: flex; justify-content: center; padding: 40px 20px; }
-.np form { width: min(480px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 32px; background: #fff; border: 1px solid var(--border-subtle); border-radius: 18px; }
-.np-icon { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 16px; background: #f7dbe3; color: #7c2438; }
-.np h1 { margin: 10px 0 0; font-size: 24px; }
-.np-lead { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); }
-.np label { margin-top: 10px; font-size: 13px; font-weight: 600; }
-.np label em { font-style: normal; font-weight: 400; color: var(--text-secondary); }
-.np input, .np textarea { box-sizing: border-box; width: 100%; padding: 11px 13px; border: 1px solid #d9d2d4; border-radius: 10px; font: inherit; font-size: 14px; background: #fff; color: var(--text-primary); resize: vertical; }
-.np input:focus, .np textarea:focus { outline: 2px solid #7c2438; border-color: transparent; }
-.np small { font-size: 12px; color: var(--text-secondary); }
-.np .np-bad { color: #a3233f; }
-.np-actions { display: flex; justify-content: flex-end; align-items: center; gap: 18px; margin-top: 16px; font-size: 14px; }
-.np-actions button { min-height: 42px; padding: 0 20px; border: 0; border-radius: 10px; background: #7c2438; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-.np-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
 .pj-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .pj-head h1 { margin: 0 auto 0 0; font-size: 26px; }
 .pj-new { padding: 10px 18px; border-radius: 10px; background: #7c2438; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
 .pj-new:hover { color: #fff; background: #5e1a2b; }
 .project-grid .dock { flex-wrap: wrap; }
 .project-grid .dock .dock-main, .project-grid .dock .pill { white-space: nowrap; }
+
+/* Create project: white form, soft preview in the chosen colour, on mint */
+.np { box-sizing: border-box; min-height: 100%; max-width: 1040px; margin: 0 auto; padding: 20px 28px; font-family: 'Plus Jakarta Sans', var(--font-sans); }
+.np h1 { margin: 0 0 16px; font: 800 26px 'Plus Jakarta Sans', var(--font-sans); letter-spacing: -0.025em; color: #26232a; }
+.np-grid { display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); gap: 16px; align-items: stretch; }
+.np-card, .np-preview { border-radius: 16px; }
+.np-card { display: flex; flex-direction: column; gap: 14px; padding: 24px; background: #fff; }
+.np-row { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; }
+.np-card > label, .np-row label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.np-card em { font-style: normal; font-weight: 400; color: #77727c; }
+.np-card :is(input:not([type='radio']), textarea) { box-sizing: border-box; width: 100%; padding: 11px 14px; border: 1px solid #e6e3e9; border-radius: 12px; background: #fff; font: 500 14px 'Plus Jakarta Sans', var(--font-sans); resize: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.np-card :is(input:not([type='radio']), textarea):focus { outline: none; border-color: #7c2438; box-shadow: 0 0 0 3px rgba(124, 36, 56, 0.12); }
+.np-card small { margin-top: -8px; font-size: 12px; color: #77727c; }
+.np-card .np-bad { color: #a3233f; }
+.np-card fieldset { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; border: 0; }
+.np-card legend { margin-bottom: 10px; padding: 0; font-size: 13px; font-weight: 600; }
+.np-swatch { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; cursor: pointer; transition: translate 0.18s, scale 0.18s, box-shadow 0.18s; }
+.np-swatch:hover { translate: 0 -3px; scale: 1.08; }
+.np-swatch:active { scale: 0.9; }
+.np-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.np-swatch svg { opacity: 0; scale: 0.3; transition: opacity 0.15s, scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.np-swatch:has(:checked) { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--tone); }
+.np-swatch:has(:checked) svg { opacity: 1; scale: 1; }
+.np-swatch:has(:focus-visible) { outline: 2px solid #26232a; outline-offset: 6px; }
+.np-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
+.np-actions a { padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #77727c; text-decoration: none; }
+.np-actions a:hover { background: #f5f4f6; }
+.np-actions button { min-height: 42px; padding: 0 22px; border: 0; border-radius: 12px; background: #7c2438; color: #fff; font: 700 14px 'Plus Jakarta Sans', var(--font-sans); cursor: pointer; transition: translate 0.15s, scale 0.1s, background 0.15s; }
+.np-actions button:hover:enabled { translate: 0 -2px; background: #661d2e; }
+.np-actions button:active:enabled { scale: 0.97; }
+.np-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+.np-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 240px; padding: 24px; background: var(--tint); text-align: center; overflow-wrap: anywhere; transition: background 0.3s; }
+.np-badge { display: grid; animation: np-pop 0.4s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.np-badge svg { width: 96px; height: 96px; margin-left: 0 !important; }
+.np-badge circle, .np-badge path { transition: stroke-dasharray 0.4s; }
+.np-preview h2 { margin: 16px 0 6px; font: 800 20px 'Plus Jakarta Sans', var(--font-sans); letter-spacing: -0.02em; color: #26232a; }
+.np-meta { margin: 0; padding: 3px 12px; border-radius: 99px; background: #fff; font-size: 12px; font-weight: 700; color: var(--tone); }
+.np-about { display: -webkit-box; margin: 12px 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 13px; line-height: 1.55; color: #47434c; }
+.np-ghost { opacity: 0.45; }
+@keyframes np-pop { from { scale: 0.7; } }
+@media (max-width: 800px) { .np-grid { grid-template-columns: minmax(0, 1fr); } .np-preview { min-height: 0; } }
+@media (max-width: 480px) { .np-row { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .np * { animation: none !important; transition: none !important; } }

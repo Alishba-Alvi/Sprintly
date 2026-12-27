@@ -111,7 +111,6 @@ export function Sidebar() {
         <div className="nv-head nv-text">
           <span>Projects</span>
           <Link to="/projects" title="View all projects">View all</Link>
-          <NavLink to="/projects/new" className="nv-add" title="New project" aria-label="New project"><Plus size={14} weight="bold" /></NavLink>
         </div>
         {projects.map((p, n) => {
           const list = boards[n]?.flatMap((c) => c.issues) ?? [];
@@ -125,6 +124,9 @@ export function Sidebar() {
             </Link>
           );
         })}
+        <NavLink to="/projects/new" className="nv-newproject" title="New project" aria-label="New project">
+          <Plus size={16} weight="bold" /><span className="nv-text">New project</span>
+        </NavLink>
       </nav>
 
       {user && (
