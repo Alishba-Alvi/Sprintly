@@ -30,11 +30,11 @@
 @media (prefers-reduced-motion: reduce) { .cim-note { animation: none; } }
 
 /* Three clear levels: heading, section labels, content */
-.cpm.cim .cpm-head h2 { font-size: 22px; font-weight: 800; color: #221d21; letter-spacing: -0.025em; }
-.cpm.cim .cpm-field > span, .cpm.cim .cim-group legend { font-size: 13px; font-weight: 700; color: #221d21; }
+.cpm.cim .cpm-head h2 { font-size: 22px; font-weight: 700; color: #221d21; letter-spacing: -0.025em; }
+.cpm.cim .cpm-field > span, .cpm.cim .cim-group legend { font-size: 13px; font-weight: 600; color: #221d21; }
 .cpm.cim .cpm-field em { font-weight: 400; color: #9a949a; }
 .cpm.cim .cpm-field :is(input, textarea) { font-size: 14px; font-weight: 400; color: #221d21; }
 .cpm.cim .cpm-field :is(input, textarea)::placeholder { font-weight: 400; color: #9a949a; }
 .cpm.cim .cim-chip { font-size: 13px; font-weight: 400; color: #4a444a; }
-.cpm.cim .cim-chip:has(:checked) { font-weight: 700; color: #221d21; }
+.cpm.cim .cim-chip:has(:checked) { font-weight: 600; color: #221d21; }
 .cpm.cim .cim-rows > .cim-long .cim-chip:first-of-type:has(input[type='radio']:checked) { font-weight: 500; color: #6f6a72; }
