@@ -22,6 +22,10 @@ export class CreateIssueDto {
   epicId?: string;
 
   @IsOptional()
+  @IsUUID()
+  assigneeId?: string;
+
+  @IsOptional()
   @IsUUID(undefined, { each: true })
   labelIds?: string[];
 }

@@ -50,6 +50,15 @@ export class IssuesService {
         await this.validateEpicLink(manager, projectId, dto.epicId, dto.type, null);
       }
 
+      if (dto.assigneeId) {
+        const membership = await manager.findOne(ProjectMember, {
+          where: { projectId, userId: dto.assigneeId },
+        });
+        if (!membership) {
+          throw new BadRequestException('Assignee must be a member of this project');
+        }
+      }
+
       let labels: Label[] = [];
       if (dto.labelIds && dto.labelIds.length > 0) {
         labels = await this.validateLabelIds(manager, projectId, dto.labelIds);
@@ -75,6 +84,7 @@ export class IssuesService {
         priority: dto.priority,
         status: 'to_do',
         reporterId,
+        assigneeId: dto.assigneeId || null,
         epicId: dto.epicId || null,
         labels,
       });

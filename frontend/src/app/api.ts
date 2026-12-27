@@ -113,6 +113,7 @@ interface CreateIssueBody {
   type: string
   priority: string
   epicId?: string
+  assigneeId?: string
   labelIds?: string[]
 }
 

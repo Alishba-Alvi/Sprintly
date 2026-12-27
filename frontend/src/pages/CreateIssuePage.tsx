@@ -4,6 +4,7 @@ import {
   useCreateIssueMutation,
   useListIssuesQuery,
   useGetLabelsQuery,
+  useGetProjectMembersQuery,
 } from '../app/api';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { BookmarkSimple, Bug, CheckSquare, Lightning, X } from '@phosphor-icons/react';
@@ -30,7 +31,11 @@ function CreateIssuePage() {
   const location = useLocation();
   const dialog = useRef<HTMLDialogElement>(null);
   // Back to wherever the person came from; a typed URL lands on the board.
-  const close = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
+  const close = () => {
+    if ((title.trim() || description.trim()) && !window.confirm('Discard this issue? What you typed will be lost.')) return;
+    leave();
+  };
+  const leave = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
 
   const { canWrite, isReady } = useProjectRole(projectId);
 
@@ -48,6 +53,7 @@ function CreateIssuePage() {
   const [type, setType] = useState('task');
   const [priority, setPriority] = useState('medium');
   const [epicId, setEpicId] = useState('');
+  const [assigneeId, setAssigneeId] = useState('');
   const [labelIds, setLabelIds] = useState<string[]>([]);
 
   const [createIssue, { isLoading }] = useCreateIssueMutation();
@@ -63,6 +69,7 @@ function CreateIssuePage() {
   });
   const { data: labels, error: labelsError } = useGetLabelsQuery(projectId!);
 
+  const { data: members, error: membersError } = useGetProjectMembersQuery(projectId!);
   const epics = epicsResult?.data ?? [];
 
   const open = isReady && canWrite;
@@ -92,7 +99,8 @@ function CreateIssuePage() {
           description: description || undefined,
           type,
           priority,
-          epicId: epicId || undefined,
+          epicId: type !== 'epic' && epicId ? epicId : undefined,
+          assigneeId: assigneeId || undefined,
           labelIds: labelIds.length > 0 ? labelIds : undefined,
         },
       }).unwrap();
@@ -124,7 +132,7 @@ function CreateIssuePage() {
             <div className="cpm-body">
               <header className="cpm-head">
                 <span key={type} className="cpm-icon" aria-hidden="true"><TypeIcon size={20} /></span>
-                <h2 id="cim-title">Create task</h2>
+                <h2 id="cim-title">New issue</h2>
               </header>
 
               <label className="cpm-field">
@@ -132,6 +140,12 @@ function CreateIssuePage() {
                 <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="What needs doing?" autoComplete="off" required />
               </label>
 
+              <label className="cpm-field">
+                <span>Description <em>optional</em></span>
+                <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add any detail" />
+              </label>
+
+              <div className="cim-rows">
               <fieldset className="cim-group">
                 <legend>Type</legend>
                 {TYPES.map(([id, label, Icon, bg]) => (
@@ -147,23 +161,32 @@ function CreateIssuePage() {
                 {PRIORITIES.map(([id, bg]) => chip('priority', id, id[0].toUpperCase() + id.slice(1), priority === id, () => setPriority(id), bg))}
               </fieldset>
 
-              <label className="cpm-field">
-                <span>Description <em>optional</em></span>
-                <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add any detail" />
-              </label>
+              <fieldset className="cim-group cim-long">
+                <legend>Assignee</legend>
+                {chip('assignee', 'nobody', 'Unassigned', !assigneeId, () => setAssigneeId(''))}
+                {members?.map((m) => chip('assignee', m.userId, m.user.name || m.user.email, assigneeId === m.userId, () => setAssigneeId(m.userId)))}
+              </fieldset>
+              {membersError && <p role="alert" className="cpm-error">Members didn’t load. You can assign someone later.</p>}
 
-              {type !== 'epic' && epicsError && <p role="alert" className="cpm-error">Epics didn’t load. You can still create the task without one.</p>}
-              {type !== 'epic' && epics.length > 0 && (
-                <fieldset className="cim-group">
+
+              {type !== 'epic' && epicsError && <p role="alert" className="cpm-error">Epics didn’t load. You can still create the issue without one.</p>}
+              {epics.length > 0 && (
+                <fieldset className="cim-group cim-long">
                   <legend>Epic</legend>
-                  {chip('epic', 'none', 'None', !epicId, () => setEpicId(''))}
-                  {epics.map((epic) => chip('epic', epic.id, epic.title, epicId === epic.id, () => setEpicId(epic.id), '#dcd3fb'))}
+                  {type === 'epic' ? (
+                    <span className="cim-note">An epic can’t sit inside another epic.</span>
+                  ) : (
+                    <>
+                      {chip('epic', 'none', 'None', !epicId, () => setEpicId(''))}
+                      {epics.map((epic) => chip('epic', epic.id, epic.title, epicId === epic.id, () => setEpicId(epic.id), '#dcd3fb'))}
+                    </>
+                  )}
                 </fieldset>
               )}
 
               {labelsError && <p role="alert" className="cpm-error">Labels didn’t load.</p>}
               {!!labels?.length && (
-                <fieldset className="cim-group">
+                <fieldset className="cim-group cim-long">
                   <legend>Labels</legend>
                   {labels.map((label) => (
                     <label key={label.id} className="cim-chip">
@@ -173,6 +196,7 @@ function CreateIssuePage() {
                   ))}
                 </fieldset>
               )}
+              </div>
               {createErrorMessage && <p role="alert" className="cpm-error">{createErrorMessage}</p>}
             </div>
 

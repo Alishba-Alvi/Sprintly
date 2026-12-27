@@ -12,3 +12,29 @@
 .cim .cpm-foot { position: sticky; bottom: 0; background: #fff; padding-top: 10px; }
 @keyframes cim-pop { from { scale: 0.88; } }
 @media (prefers-reduced-motion: reduce) { .cim-chip, .cim .cpm-icon { animation: none; transition: none; } }
+.cim-long { max-height: 76px; overflow-y: auto; padding-top: 2px; }
+
+/* One aligned table of choices: label on the left, options on the right */
+.cim .cim-rows { display: flex; flex-direction: column; }
+.cim .cim-rows > .cim-group { display: block; padding: 7px 0 7px 84px; border-top: 1px solid #eef1f0; min-width: 0; }
+.cim .cim-rows > .cim-group legend { float: left; margin-left: -84px; width: 84px; line-height: 30px; }
+.cim .cim-rows > .cim-group .cim-chip { margin: 0 6px 0 0; vertical-align: top; height: 30px; }
+.cim .cim-rows > .cim-long { max-height: 80px; overflow-y: auto; }
+.cim .cim-rows > .cim-long .cim-chip { margin-bottom: 4px; }
+.cim .cim-rows > p { margin: 0; padding: 7px 0; border-top: 1px solid #eef1f0; }
+
+/* "Unassigned" and "None" are defaults, so show them quietly */
+.cim .cim-rows > .cim-long .cim-chip:first-of-type:has(input[type='radio']:checked) { background: transparent; box-shadow: inset 0 0 0 1px #d9dfdd; color: #6f6a72; font-weight: 500; }
+.cim-note { display: block; line-height: 30px; font-size: 12.5px; color: #6f6a72; animation: cim-note-in 0.25s ease-out; }
+@keyframes cim-note-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cim-note { animation: none; } }
+
+/* Three clear levels: heading, section labels, content */
+.cpm.cim .cpm-head h2 { font-size: 22px; font-weight: 800; color: #221d21; letter-spacing: -0.025em; }
+.cpm.cim .cpm-field > span, .cpm.cim .cim-group legend { font-size: 13px; font-weight: 700; color: #221d21; }
+.cpm.cim .cpm-field em { font-weight: 400; color: #9a949a; }
+.cpm.cim .cpm-field :is(input, textarea) { font-size: 14px; font-weight: 400; color: #221d21; }
+.cpm.cim .cpm-field :is(input, textarea)::placeholder { font-weight: 400; color: #9a949a; }
+.cpm.cim .cim-chip { font-size: 13px; font-weight: 400; color: #4a444a; }
+.cpm.cim .cim-chip:has(:checked) { font-weight: 700; color: #221d21; }
+.cpm.cim .cim-rows > .cim-long .cim-chip:first-of-type:has(input[type='radio']:checked) { font-weight: 500; color: #6f6a72; }
