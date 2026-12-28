@@ -24,7 +24,9 @@ export const toastMiddleware: Middleware = (store) => (next) => (action) => {
   if (isFulfilled(action) || isRejectedWithValue(action)) {
     const arg = (action.meta as { arg?: { type?: string; endpointName?: string; originalArgs?: { body?: object } } }).arg;
     // The backlog reports sprint moves itself, with Undo.
-    const sprintMove = !!arg?.originalArgs?.body && 'sprintId' in arg.originalArgs.body;
+    const body = arg?.originalArgs?.body;
+    // A comment's body is a string, and 'in' throws on a string.
+    const sprintMove = typeof body === 'object' && body !== null && 'sprintId' in body;
     if (arg?.type === 'mutation' && !sprintMove && !SILENT.includes(arg.endpointName ?? '')) {
       const failed = isRejectedWithValue(action);
       const message = (action.payload as { data?: { message?: string | string[] } } | undefined)?.data?.message;

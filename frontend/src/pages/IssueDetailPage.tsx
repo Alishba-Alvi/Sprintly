@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, ArrowsOutSimple, BookmarkSimple, Bug, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Lightning, Trash, User, X } from '@phosphor-icons/react';
 import {
@@ -25,22 +25,22 @@ type Option = { value: string; label: string; mark: React.ReactNode };
 // A dropdown in the card's own style, on the native popover (Escape and outside clicks close it).
 function Pick({ label, value, options, disabled, onPick }: { label: string; value: string; options: Option[]; disabled?: boolean; onPick: (value: string) => void }) {
   const list = useRef<HTMLDivElement>(null);
+  const id = useId();
   const current = options.find((o) => o.value === value);
   return (
     <div className="is-field">
       <span>{label}</span>
-      <button type="button" className="is-pick" disabled={disabled} aria-label={`${label}: ${current?.label ?? 'None'}`}
+      <button type="button" className="is-pick" disabled={disabled} popoverTarget={id} aria-label={`${label}: ${current?.label ?? 'None'}`}
         onClick={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
           const menu = list.current!;
           const height = Math.min(options.length * 36 + 10, 260);
           menu.style.left = `${box.left}px`;
           menu.style.top = `${box.bottom + height + 8 > window.innerHeight ? box.top - height - 4 : box.bottom + 4}px`;
-          menu.togglePopover();
         }}>
         {current?.mark}<em>{current?.label ?? 'None'}</em>{!disabled && <CaretDown size={12} />}
       </button>
-      <div ref={list} popover="auto" className="is-menu">
+      <div ref={list} id={id} popover="auto" className="is-menu">
         {options.map((o) => (
           <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => { list.current?.hidePopover(); if (o.value !== value) onPick(o.value); }}>
             {o.mark}<em>{o.label}</em>{o.value === value && <Check size={14} weight="bold" />}

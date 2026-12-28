@@ -20,7 +20,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const [remove] = useDeleteCommentMutation();
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -35,14 +35,17 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
     e.preventDefault();
     const body = text.trim();
     if (!body || creating.isLoading) return;
-    setFailed(false);
+    setFailed('');
     try {
       if (editing) await update({ projectId, issueId, commentId: editing, body }).unwrap();
       else await create({ projectId, issueId, body }).unwrap();
       setText('');
       setEditing(null);
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      // Say why, so a failure can be traced instead of guessed at.
+      const { status: code, data } = err as { status?: number | string; data?: { message?: string | string[] } };
+      const why = [data?.message].flat()[0];
+      setFailed(code === 429 ? 'Too many requests. Wait a minute, then try again.' : `Could not send (${code ?? 'no response'}${why ? `: ${why}` : ''}).`);
     }
   };
 
@@ -62,7 +65,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
           {editing && <button type="button" className="cv-cancel" onClick={() => { setEditing(null); setText(''); }}>Cancel</button>}
         </form>
       )}
-      {failed && <p role="alert">Could not send. Try again.</p>}
+      {failed && !history && <p role="alert">{failed}</p>}
 
       <ol>
         {!history && comments.currentData && !notes && <li className="cv-empty">No comments yet. Be the first.</li>}
