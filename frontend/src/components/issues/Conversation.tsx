@@ -1,15 +1,25 @@
-import { useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { PencilSimple, Trash } from '@phosphor-icons/react';
+import { ArrowsLeftRight, ChatCircleDots, PaperPlaneRight, PencilSimple, Sparkle, Trash, UserPlus } from '@phosphor-icons/react';
 import { useCreateCommentMutation, useDeleteCommentMutation, useGetProjectMembersQuery, useListActivityQuery, useListCommentsQuery, useUpdateCommentMutation } from '../../app/api';
 import type { RootState } from '../../app/store';
 import { formatRelativeTime, resolveMemberName } from '../../utils/issue-activity';
 import { STATUS_LABELS } from '../../utils/issue-status';
 import { ConfirmDialog } from './ConfirmDialog';
+import './conversation.css';
 
 const status = (raw: string | null) => (STATUS_LABELS as Record<string, string>)[raw ?? ''] ?? raw;
 
-/** Comments and Activity tabs, newest first, with the reply box on top. */
+const EMOJI = ['👍', '🎉', '🚀', '👀', '✅'];
+const hue = (name: string) => [...name].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7);
+const day = (at: string) => {
+  const date = new Date(at).toDateString();
+  if (date === new Date().toDateString()) return 'Today';
+  if (date === new Date(Date.now() - 86400000).toDateString()) return 'Yesterday';
+  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
+
+/** Comments and Activity tabs, oldest first like a chat, with the reply box at the bottom. */
 export function Conversation({ projectId, issueId, canWrite, isLead }: { projectId: string; issueId: string; canWrite: boolean; isLead: boolean }) {
   const user = useSelector((s: RootState) => s.auth.user);
   const me = user?.id;
@@ -31,7 +41,16 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const items = (history
     ? (activity.currentData?.data ?? []).map((a) => ({ at: a.createdAt, comment: null, event: a }))
     : (comments.currentData?.data ?? []).map((c) => ({ at: c.createdAt, comment: c, event: null }))
-  ).sort((a, b) => b.at.localeCompare(a.at));
+  ).sort((a, b) => a.at.localeCompare(b.at));
+
+  // After sending, bring the new message into view.
+  const end = useRef<HTMLDivElement>(null);
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!sent.current) return;
+    sent.current = false;
+    end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [notes]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +59,10 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
     setFailed('');
     try {
       if (editing) await update({ projectId, issueId, commentId: editing, body }).unwrap();
-      else await create({ projectId, issueId, body }).unwrap();
+      else {
+        sent.current = true;
+        await create({ projectId, issueId, body }).unwrap();
+      }
       setText('');
       setEditing(null);
     } catch (err) {
@@ -64,53 +86,71 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
 
   return (
     <div className="cv">
-      <div className="cv-tabs">
+      <div className="cv-tabs" data-tab={history ? 1 : 0}>
         <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Comments <b>{notes}</b></button>
         <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Activity <b>{events}</b></button>
       </div>
 
-      {canWrite && !history && (
-        <form onSubmit={send}>
-          <i aria-hidden="true">{(user?.name ?? '?').slice(0, 1).toUpperCase()}</i>
-          <textarea ref={box} rows={1} aria-label="Comment" placeholder="Write a comment…" value={text} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-          <button type="submit" disabled={!text.trim() || creating.isLoading}>{editing ? 'Save' : 'Publish'}</button>
-          {editing && <button type="button" className="cv-cancel" onClick={() => { setEditing(null); setText(''); }}>Cancel</button>}
-        </form>
-      )}
-      {failed && !history && <p role="alert">{failed}</p>}
-
       <ol>
-        {!history && comments.currentData && !notes && <li className="cv-empty">No comments yet. Be the first.</li>}
-        {items.map(({ comment, event }) => {
+        {!history && comments.currentData && !notes && <li className="cv-empty"><ChatCircleDots size={34} weight="duotone" />It’s quiet here. Start the conversation!</li>}
+        {items.map(({ at, comment, event }, i) => {
+          const divider = (i === 0 || day(items[i - 1].at) !== day(at)) && <li className="cv-day">{day(at)}</li>;
           if (event) {
             const who = resolveMemberName(event.actorId, members);
             const what = event.action === 'created' ? 'created this'
               : event.action === 'status_changed' ? `moved this to ${status(event.toValue)}`
               : event.action === 'assigned' ? (event.toValue ? `assigned ${resolveMemberName(event.toValue, members)}` : 'removed the assignee')
               : 'updated this';
-            return <li key={event.id} className="cv-event"><b>{who}</b> {what}, {formatRelativeTime(event.createdAt)}</li>;
+            const Icon = event.action === 'created' ? Sparkle : event.action === 'status_changed' ? ArrowsLeftRight : event.action === 'assigned' ? UserPlus : PencilSimple;
+            return (
+              <Fragment key={event.id}>
+                {divider}
+                <li className="cv-event" data-a={event.action}>
+                  <i aria-hidden="true"><Icon size={13} weight="bold" /></i>
+                  <span><b>{who}</b> {what} <small>{formatRelativeTime(event.createdAt)}</small></span>
+                </li>
+              </Fragment>
+            );
           }
           const c = comment!;
           const who = resolveMemberName(c.authorId, members);
           const own = c.authorId === me;
           return (
-            <li key={c.id} className={own ? 'cv-note own' : 'cv-note'}>
-              <i aria-hidden="true">{who.slice(0, 1).toUpperCase()}</i>
-              <div>
-                <small><b>{who}</b> {formatRelativeTime(c.createdAt)}</small>
-                <p>{c.body}</p>
-              </div>
-              {canWrite && (own || isLead) && (
-                <span>
-                  {own && <button type="button" aria-label="Edit comment" onClick={() => { setEditing(c.id); setText(c.body); box.current?.focus(); }}><PencilSimple size={14} /></button>}
-                  <button type="button" aria-label="Delete comment" onClick={() => setDoomed(c.id)}><Trash size={14} /></button>
-                </span>
-              )}
-            </li>
+            <Fragment key={c.id}>
+              {divider}
+              <li className={`cv-note${own ? ' own' : ''}${editing === c.id ? ' editing' : ''}`}>
+                <i aria-hidden="true" style={{ '--h': hue(who) } as React.CSSProperties}>{who.slice(0, 1).toUpperCase()}</i>
+                <div>
+                  <small><b>{own ? 'You' : who}</b> {formatRelativeTime(c.createdAt)}</small>
+                  <p>{c.body}</p>
+                </div>
+                {canWrite && (own || isLead) && (
+                  <span>
+                    {own && <button type="button" aria-label="Edit comment" onClick={() => { setEditing(c.id); setText(c.body); box.current?.focus(); }}><PencilSimple size={14} /></button>}
+                    <button type="button" aria-label="Delete comment" onClick={() => setDoomed(c.id)}><Trash size={14} /></button>
+                  </span>
+                )}
+              </li>
+            </Fragment>
           );
         })}
       </ol>
+      <div ref={end} />
+
+      {canWrite && !history && (
+        <form onSubmit={send}>
+          {failed && <p role="alert">{failed}</p>}
+          <div className="cv-emoji">
+            {EMOJI.map((x) => <button key={x} type="button" aria-label={`Add ${x}`} onClick={() => { setText((t) => t + x); box.current?.focus(); }}>{x}</button>)}
+            {editing && <button type="button" className="cv-cancel" onClick={() => { setEditing(null); setText(''); }}>Cancel edit</button>}
+          </div>
+          <div className="cv-box">
+            <textarea ref={box} rows={1} aria-label="Comment" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+            <button type="submit" aria-label={editing ? 'Save comment' : 'Send comment'} disabled={!text.trim() || creating.isLoading}><PaperPlaneRight size={16} weight="fill" /></button>
+          </div>
+        </form>
+      )}
       {doomed && (
         <ConfirmDialog title="Delete comment?" text="This comment will be permanently deleted. This can’t be undone." action="Delete comment"
           onCancel={() => setDoomed(null)} onConfirm={() => destroy(doomed)} />
