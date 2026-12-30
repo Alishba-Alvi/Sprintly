@@ -197,3 +197,16 @@
   .is-wide .cv { grid-area: 2 / 1; overflow: visible; }
   .is-wide .is-side { grid-area: 1 / 2 / span 2; align-self: start; margin: 18px 22px 18px 0; }
 }
+
+/* Description reads as a field, lined up with its label */
+.is .is-about { box-sizing: border-box; width: 100%; margin: 0; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); color: var(--ink); }
+.is .is-about:hover:enabled { border-color: #c9ced6; background: var(--soft); }
+.is .is-editor textarea[aria-label='Description'] { field-sizing: content; min-height: 56px; max-height: 240px; }
+
+/* Tighter details, buttons and comments */
+.is .is-side .is-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.is-side .is-field { grid-template-columns: 68px minmax(0, 1fr); min-height: 32px; }
+.is.is-wide .is-side .is-fields { grid-template-columns: minmax(0, 1fr); }
+.is-bar .is-pick, .is-bar .is-move, .is-editor .is-actions button { height: 30px; }
+.cv-note { padding: 8px 0; border-bottom: 0; }
+@media (max-width: 480px) { .is .is-side .is-fields { grid-template-columns: minmax(0, 1fr); } }
