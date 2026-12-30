@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, ArrowsOutSimple, BookmarkSimple, Bug, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Lightning, Trash, User, X } from '@phosphor-icons/react';
 import {
-  useDeleteIssueMutation, useGetBoardQuery, useGetIssueQuery, useGetLabelsQuery, useGetProjectMembersQuery,
+  useDeleteIssueMutation, useGetBoardQuery, useGetIssueQuery, useGetLabelsQuery, useGetProjectMembersQuery, useGetMyProjectsQuery,
   useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation,
 } from '../app/api';
 import type { Issue } from '../app/api';
@@ -73,6 +73,7 @@ function IssueDetailPage() {
   const { currentData, error } = useGetIssueQuery({ projectId, issueId });
   const { data: board } = useGetBoardQuery(projectId);
   const issue = currentData ?? board?.flatMap((c) => c.issues).find((i) => i.id === issueId);
+  const project = useGetMyProjectsQuery().data?.find((p) => p.id === projectId);
   const { data: members = [] } = useGetProjectMembersQuery(projectId);
   const { data: epics } = useListIssuesQuery({ projectId, type: 'epic', limit: 100 });
   const { data: labels = [] } = useGetLabelsQuery(projectId);
@@ -136,7 +137,11 @@ function IssueDetailPage() {
               <button type="button" aria-label="Next issue" title="Next (↓)" disabled={at === order.length - 1} onClick={() => go(1)}><CaretDown size={16} /></button>
             </nav>
           )}
-          <span>{issue?.key}</span>
+          <span className="is-crumb">
+            {project?.name && <>{project.name}<b>/</b></>}
+            {issue && (() => { const Icon = TYPES[issue.type]; return <Icon size={16} weight="fill" color={TYPE_TONES[issue.type]} />; })()}
+            {issue?.key}
+          </span>
           {isLead && issue && (
             <button type="button" aria-label="Delete issue" title="Delete issue" onClick={() => setConfirming(issueId)}>
               <Trash size={17} />
@@ -152,6 +157,12 @@ function IssueDetailPage() {
             <section className="is-top">
               <div className="is-title">
               <h1>{issue.title}</h1>
+              </div>
+              <div className="is-bar">
+                <Pick label="Status" value={issue.status} disabled={!canWrite}
+                  onPick={(v) => run(transition({ projectId, issueId, status: v as Issue['status'] }))}
+                  options={STEPS.filter((step) => step === issue.status || ALLOWED_TRANSITIONS[issue.status].includes(step))
+                    .map((step) => ({ value: step, label: STATUS_LABELS[step], mark: <i className="is-dot" data-s={step} /> }))} />
               {next && (
                 <button type="button" className="is-move" onClick={() => run(transition({ projectId, issueId, status: next }))}>
                   {action[issue.status]} <ArrowRight size={16} weight="bold" />
@@ -173,11 +184,12 @@ function IssueDetailPage() {
                 </form>
               )}
 
+              {failed && <p className="is-error" role="alert">{failed}</p>}
+            </section>
+
+            <aside className="is-side" aria-label="Details">
+              <h2>Details</h2>
               <div className="is-fields">
-                <Pick label="Status" value={issue.status} disabled={!canWrite}
-                  onPick={(v) => run(transition({ projectId, issueId, status: v as Issue['status'] }))}
-                  options={STEPS.filter((step) => step === issue.status || ALLOWED_TRANSITIONS[issue.status].includes(step))
-                    .map((step) => ({ value: step, label: STATUS_LABELS[step], mark: <i className="is-dot" data-s={step} /> }))} />
                 <Pick label="Assignee" value={issue.assigneeId ?? ''} disabled={!canWrite} onPick={(v) => save({ assigneeId: v || null })}
                   options={[{ value: '', label: 'Unassigned', mark: <User size={16} /> },
                     ...members.map((m) => ({ value: m.userId, label: m.user.name, mark: <i className="is-face">{m.user.name.slice(0, 1).toUpperCase()}</i> }))]} />
@@ -211,8 +223,7 @@ function IssueDetailPage() {
                   </div>
                 )}
               </div>
-              {failed && <p className="is-error" role="alert">{failed}</p>}
-            </section>
+            </aside>
 
             <Conversation projectId={projectId} issueId={issueId} canWrite={canWrite} isLead={isLead} />
           </div>

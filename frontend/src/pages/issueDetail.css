@@ -161,3 +161,39 @@
 .is-editor .is-actions { border-top: 0; }
 .is-editor .is-actions button { height: 28px; }
 .is-fields { padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+
+/* Neutral greys carry the panel; wine is kept for the main action and the active tab */
+.is { --ink: #1f2430; --muted: #667085; --line: #e4e7ec; --soft: #f9fafb; }
+.is header > .is-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: 13px; }
+.is-crumb b { font-weight: 400; color: #c3c8d1; }
+.is-bar { display: flex; align-items: center; gap: 8px; }
+.is-bar .is-field { display: block; min-height: 0; }
+.is-bar .is-field > span { display: none; }
+.is-bar .is-pick { margin: 0; height: 32px; padding: 0 12px; background: #eef0f3; font-weight: 600; }
+.is-bar .is-pick:hover:enabled { background: #e4e7ec; }
+.is[data-status='in_progress'] .is-bar .is-pick { background: #e8f0fe; color: #1d4ed8; }
+.is[data-status='in_review'] .is-bar .is-pick { background: #e6f6f5; color: #0f6b66; }
+.is[data-status='done'] .is-bar .is-pick { background: #e9f6ec; color: #256c3a; }
+.is-bar .is-dot { display: none; }
+.is-bar .is-move { align-self: center; }
+
+/* One bordered Details box with a single label column */
+.is-side { margin: 0 22px 18px; border: 1px solid var(--line); border-radius: 10px; }
+.is-side h2 { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--soft); border-radius: 10px 10px 0 0; font: 600 13px var(--font-sans); }
+.is .is-side .is-fields { grid-template-columns: minmax(0, 1fr); padding: 6px 14px; border: 0; }
+.is-side .is-field { grid-template-columns: 96px minmax(0, 1fr); }
+
+.is-face, .cv i { background: #e4e7ec; color: #344054; }
+.is-dot { background: #98a2b3; }
+
+/* Comments: name and time on one line, message clearly below */
+.cv-note { margin-bottom: 0; padding: 12px 0; border-bottom: 1px solid #f0f1f4; }
+.cv-note small b { font-weight: 600; }
+.cv-note p { margin-top: 4px; color: #344054; }
+
+@media (min-width: 761px) {
+  .is.is-wide .is-body { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; align-content: start; overflow-y: auto; }
+  .is-wide .is-top { grid-area: 1 / 1; overflow: visible; border-right: 0; }
+  .is-wide .cv { grid-area: 2 / 1; overflow: visible; }
+  .is-wide .is-side { grid-area: 1 / 2 / span 2; align-self: start; margin: 18px 22px 18px 0; }
+}
