@@ -69,7 +69,8 @@ export function IssueRow({ projectId, issue }: IssueRowProps) {
           fontSize: 'var(--text-sm)',
           color: 'var(--text-tertiary)',
           fontWeight: 500,
-          width: 56,
+          minWidth: 80,
+          whiteSpace: 'nowrap',
           flexShrink: 0,
         }}
       >

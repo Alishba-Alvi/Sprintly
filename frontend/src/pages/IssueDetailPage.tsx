@@ -158,6 +158,7 @@ function IssueDetailPage() {
                 </button>
               )}
               </div>
+              <h2 className="is-label">Description</h2>
               {writing === null ? (
                 <button type="button" className="is-about" disabled={!canWrite} onClick={() => setDraft({ id: issueId, text: issue.description ?? '' })}>
                   {issue.description || (canWrite ? 'Add a description…' : 'No description.')}
