@@ -78,7 +78,6 @@ function IssuesPage() {
   const needle = query.trim().toLowerCase();
   const filtering = tab !== 'All' || !!prio || !!needle;
   const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle)));
-  const done = all.filter((i) => i.status === 'done').length;
 
   const move = async (issue: Issue, to: IssueStatus, undoable = true) => {
     const from = issue.status;
@@ -152,8 +151,8 @@ function IssuesPage() {
   };
 
   return (
-    <div className="bd-page iss">
-      <header className="bd-head">
+    <div className="iss">
+      <header className="iss-bar">
         <div className="iss-tabs" role="group" aria-label="Show">
           {TABS.map((t) => (
             <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>
@@ -161,8 +160,8 @@ function IssuesPage() {
             </button>
           ))}
         </div>
-        <div className="bd-tools">
-          <label className="bd-search">
+        <div className="iss-tools">
+          <label className="iss-search">
             <Search size={16} aria-hidden="true" />
             <input ref={searchRef} type="search" aria-label="Search issues" placeholder="Find an issue" value={query}
               onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur(); } }} />
@@ -171,23 +170,15 @@ function IssuesPage() {
           <PriorityMenu value={prio} onChange={setPrio}
             counts={all.reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1 }), { '': all.length })} />
         </div>
-        <div className="bd-end">
-          {all.length > 0 && (
-            <div className="iss-meter" title={`${done} of ${all.length} issues done`}>
-              <i><i style={{ width: `${(done / all.length) * 100}%` }} /></i>
-              <b key={done}>{done}/{all.length}</b> done
-            </div>
-          )}
-          {canCreate && (
-            <Link to={`/projects/${projectId}/issues/new`} className="iss-new"><Plus size={17} strokeWidth={2.6} />New issue</Link>
-          )}
-        </div>
+        {canCreate && (
+          <Link to={`/projects/${projectId}/issues/new`} className="iss-new"><Plus size={15} strokeWidth={2.4} />New issue</Link>
+        )}
       </header>
 
-      <div className="bd-body">
+      <div className="iss-body">
         {failed && <ErrorBanner message={failed} />}
         {error && <ErrorBanner message="Failed to load issues. Try refreshing." />}
-        {!columns && !error && <div className="bd-skeleton" aria-label="Loading issues" />}
+        {!columns && !error && <div className="iss-skeleton" aria-label="Loading issues" />}
 
         {columns && filtering && visible.length === 0 && (
           <div className="iss-none">
@@ -196,7 +187,7 @@ function IssuesPage() {
           </div>
         )}
 
-        {columns && !(filtering && visible.length === 0) && ORDER.map((status) => {
+        {columns && !(filtering && visible.length === 0) && <div className="iss-list">{ORDER.map((status) => {
           const list = visible.filter((i) => i.status === status);
           if (filtering && !list.length) return null;
           // Done stays folded unless it is being searched or holds the open issue.
@@ -212,7 +203,7 @@ function IssuesPage() {
               {open && (list.length ? <ul>{list.map(row)}</ul> : <p>{EMPTY[status]}</p>)}
             </section>
           );
-        })}
+        })}</div>}
       </div>
 
       <div aria-live="polite">
