@@ -18,7 +18,7 @@ const STEPS: Issue['status'][] = ['to_do', 'in_progress', 'in_review', 'done'];
 const PRIORITIES = {
   critical: [CaretDoubleUp, '#b3261e'], high: [CaretUp, '#c2571a'], medium: [Equals, '#96700a'], low: [CaretDown, '#2563a8'],
 } as const;
-const TYPE_TONES = { task: '#2f4a6d', bug: '#8e2437', story: '#2f6650', epic: '#7c2438' } as const;
+const TYPE_TONES = { task: '#2f4a6d', bug: '#8e2437', story: '#2f6650', epic: '#1f6a72' } as const;
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 type Option = { value: string; label: string; mark: React.ReactNode };
@@ -56,6 +56,14 @@ function Pick({ label, value, options, disabled, onPick }: { label: string; valu
 let lastClick = { x: 0, y: 0 };
 window.addEventListener('pointerdown', (e) => { lastClick = { x: e.clientX, y: e.clientY }; }, true);
 
+// The order of the issue links on screen when one was opened, so the arrows can follow that list.
+let listOrder: string[] = [];
+window.addEventListener('click', (e) => {
+  if (!(e.target as Element).closest?.('main a[href*="/issues/"]')) return;
+  const ids = Array.from(document.querySelectorAll('main a[href*="/issues/"]'), (a) => a.getAttribute('href')!.split('/issues/')[1]);
+  listOrder = [...new Set(ids.filter((id) => id !== 'new'))];
+}, true);
+
 function IssueDetailPage() {
   const { projectId = '', issueId = '' } = useParams();
   const navigate = useNavigate();
@@ -77,7 +85,8 @@ function IssueDetailPage() {
 
   useDocumentTitle(issue ? `${issue.key} · ${issue.title}` : 'Issue');
 
-  const order = board?.flatMap((c) => c.issues.map((i) => i.id)) ?? [];
+  const from = (location.state as { from?: string } | null)?.from;
+  const order = from && listOrder.includes(issueId) ? listOrder : board?.flatMap((c) => c.issues.map((i) => i.id)) ?? [];
   const at = order.indexOf(issueId);
   const go = (step: number) => {
     const next = order[at + step];

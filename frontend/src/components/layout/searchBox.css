@@ -13,7 +13,7 @@
 .sx-type { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: #2f4a6d; color: #fff; }
 .sx-type.bug { background: #8e2437; }
 .sx-type.story { background: #2f6650; }
-.sx-type.epic { background: #5e3a70; }
+.sx-type.epic { background: #1f6a72; }
 .sx-text { flex: 1; min-width: 0; }
 .sx-text strong, .sx-text small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sx-text strong { font-size: 13px; font-weight: 600; color: #2c1c14; }

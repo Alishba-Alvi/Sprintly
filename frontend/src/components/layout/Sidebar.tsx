@@ -10,7 +10,7 @@ import { Avatar } from '../ui/Avatar';
 import './nav.css';
 import { SearchBox } from './SearchBox';
 
-const TONES = ['#7c2438', '#9c4a28', '#55632f', '#5e3a70'];
+const TONES = ['#7c2438', '#9c4a28', '#55632f', '#1f6a72'];
 
 /** The project's initial on a soft tile of its own colour. */
 function Mark({ name, index }: { name: string; index: number }) {
