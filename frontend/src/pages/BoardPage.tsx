@@ -14,7 +14,8 @@ import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { Bookmark, Bug, Check, Eye, Play, Plus, RefreshCw, RotateCcw, Search, SquareCheck, UserRound, Undo2, Zap } from 'lucide-react';
+import { Bookmark, Bug, Plus, RefreshCw, Search, SquareCheck, UserRound, Zap } from 'lucide-react';
+import { ArrowCounterClockwise, ArrowUUpLeft, CheckCircle, PaperPlaneTilt, Play } from '@phosphor-icons/react';
 import './board.css';
 import './polish.css';
 import { PriorityMenu } from './BoardExtras';
@@ -45,7 +46,7 @@ const STARTERS = [
   'Sketch the first screen', 'Agree on a deadline', 'Write the project goal', 'Set up the database',
   'Choose the colours and fonts', 'Draft the sign-up flow', 'Add a README', 'Decide how to test',
 ];
-const GO_ICON: Partial<Record<IssueStatus, typeof Bug>> = { to_do: Play, in_progress: Eye, in_review: Check };
+const GO_ICON = { to_do: Play, in_progress: PaperPlaneTilt, in_review: CheckCircle } as Partial<Record<IssueStatus, typeof Play>>;
 
 // The dial fills as work moves forward: empty, half, three quarters, complete.
 const WEDGE: Partial<Record<IssueStatus, string>> = {
@@ -111,7 +112,7 @@ function BoardCard({ projectId, issue, draggable, isDragging, landed, onDragStar
   const next = NEXT[issue.status];
   const back = BACK[issue.status];
   const GoIcon = GO_ICON[issue.status] ?? Play;
-  const BackIcon = issue.status === 'done' ? RotateCcw : Undo2;
+  const BackIcon = issue.status === 'done' ? ArrowCounterClockwise : ArrowUUpLeft;
   const TypeIcon = TYPE_ICON[issue.type] ?? SquareCheck;
   return (
     <article id={`card-${issue.id}`} data-type={issue.type} className={['bd-card', isDragging && 'bd-dragging', landed && 'bd-landed'].filter(Boolean).join(' ')} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
@@ -138,12 +139,12 @@ function BoardCard({ projectId, issue, draggable, isDragging, landed, onDragStar
         <div className="bd-moves">
           {back && (
             <button type="button" className="bd-back" aria-label={issue.status === 'done' ? 'Reopen' : 'Back'} title={`Move back to ${STATUS_LABELS[back]}`} onClick={() => onAdvance(back)}>
-              <BackIcon size={14} /><span>{issue.status === 'done' ? 'Reopen' : 'Back'}</span>
+              <BackIcon size={15} /><span>{issue.status === 'done' ? 'Reopen' : 'Back'}</span>
             </button>
           )}
           {next && (
             <button type="button" className="bd-go" data-to={next} title={`Move to ${STATUS_LABELS[next]}`} onClick={() => onAdvance(next)}>
-              <i><GoIcon size={12} strokeWidth={2.6} /></i>{ACTION[issue.status]}
+              <GoIcon size={15} weight="fill" />{ACTION[issue.status]}
             </button>
           )}
         </div>

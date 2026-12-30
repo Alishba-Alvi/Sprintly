@@ -161,3 +161,12 @@
 .bd-go i { width: 18px; height: 18px; background: none; color: var(--to); }
 .bd-moves .bd-go:hover { border-color: var(--to); background: var(--to); color: #fff; }
 .bd-go:hover i { background: none; color: #fff; }
+
+/* Compact actions: back on the left, the next step on the right */
+.bd-moves { align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid #f0edef; }
+.bd-moves button { min-height: 32px; border-radius: 8px; }
+.bd-moves .bd-back { border-color: transparent; background: none; box-shadow: none; color: #77727c; }
+.bd-moves .bd-back:hover { border-color: transparent; background: #f4f2f5; color: #26232a; }
+.bd-moves .bd-go { flex: 0 0 auto; margin-left: auto; padding: 0 13px; }
+.bd-go svg { color: var(--to); }
+.bd-moves .bd-go:hover svg { color: #fff; }

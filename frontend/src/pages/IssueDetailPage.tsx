@@ -141,13 +141,14 @@ function IssueDetailPage() {
         ) : (
           <div className="is-body" key={issueId}>
             <section className="is-top">
+              <div className="is-title">
               <h1>{issue.title}</h1>
               {next && (
                 <button type="button" className="is-move" onClick={() => run(transition({ projectId, issueId, status: next }))}>
                   {action[issue.status]} <ArrowRight size={16} weight="bold" />
                 </button>
               )}
-
+              </div>
               {writing === null ? (
                 <button type="button" className="is-about" disabled={!canWrite} onClick={() => setDraft({ id: issueId, text: issue.description ?? '' })}>
                   {issue.description || (canWrite ? 'Add a description…' : 'No description.')}
