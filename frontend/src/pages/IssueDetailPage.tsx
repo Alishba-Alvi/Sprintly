@@ -163,8 +163,8 @@ function IssueDetailPage() {
                   {issue.description || (canWrite ? 'Add a description…' : 'No description.')}
                 </button>
               ) : (
-                <form onSubmit={async (e) => { e.preventDefault(); if (await save({ description: writing })) setDraft(null); }}>
-                  <textarea autoFocus rows={4} aria-label="Description" value={writing} onChange={(e) => setDraft({ id: issueId, text: e.target.value })} />
+                <form className="is-editor" onSubmit={async (e) => { e.preventDefault(); if (await save({ description: writing })) setDraft(null); }}>
+                  <textarea autoFocus rows={4} aria-label="Description" placeholder="Describe the work, the goal and when it counts as done…" value={writing} onChange={(e) => setDraft({ id: issueId, text: e.target.value })} />
                   <div className="is-actions">
                     <button type="button" onClick={() => setDraft(null)}>Cancel</button>
                     <button type="submit" className="is-go">Save</button>

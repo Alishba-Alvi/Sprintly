@@ -137,3 +137,13 @@
 .cv form textarea { min-height: 38px; }
 .cv form:focus-within textarea { min-height: 84px; }
 .is textarea[aria-label='Description'] { min-height: 110px; }
+
+/* One calm editor: text on top, actions in its footer */
+.is-editor { border: 1px solid #d9d5da; border-radius: 12px; background: #fff; overflow: hidden; transition: border-color 0.15s; }
+.is-editor:focus-within { border-color: #8f8790; }
+.is .is-editor textarea, .is .is-editor textarea:focus { display: block; min-height: 96px; padding: 12px 14px; border: 0; border-radius: 0; box-shadow: none; outline: 0; caret-color: var(--wine); }
+.is-editor .is-actions { margin: 0; padding: 8px; border-top: 1px solid var(--line); }
+
+/* The comment box follows the same quiet focus */
+.is .cv textarea:focus { border-color: #8f8790; box-shadow: none; }
+.cv form:focus-within textarea { min-height: 64px; }
