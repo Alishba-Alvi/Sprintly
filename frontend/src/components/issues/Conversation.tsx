@@ -5,6 +5,7 @@ import { useCreateCommentMutation, useDeleteCommentMutation, useGetProjectMember
 import type { RootState } from '../../app/store';
 import { formatRelativeTime, resolveMemberName } from '../../utils/issue-activity';
 import { STATUS_LABELS } from '../../utils/issue-status';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const status = (raw: string | null) => (STATUS_LABELS as Record<string, string>)[raw ?? ''] ?? raw;
 
@@ -21,6 +22,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [failed, setFailed] = useState('');
+  const [doomed, setDoomed] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -46,6 +48,17 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
       const { status: code, data } = err as { status?: number | string; data?: { message?: string | string[] } };
       const why = [data?.message].flat()[0];
       setFailed(code === 429 ? 'Too many requests. Wait a minute, then try again.' : `Could not send (${code ?? 'no response'}${why ? `: ${why}` : ''}).`);
+    }
+  };
+
+  const destroy = async (commentId: string) => {
+    setDoomed(null);
+    setFailed('');
+    try {
+      await remove({ projectId, issueId, commentId }).unwrap();
+      if (editing === commentId) { setEditing(null); setText(''); }
+    } catch {
+      setFailed('Could not delete the comment.');
     }
   };
 
@@ -91,13 +104,17 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
               {canWrite && (own || isLead) && (
                 <span>
                   {own && <button type="button" aria-label="Edit comment" onClick={() => { setEditing(c.id); setText(c.body); box.current?.focus(); }}><PencilSimple size={14} /></button>}
-                  <button type="button" aria-label="Delete comment" onClick={() => remove({ projectId, issueId, commentId: c.id })}><Trash size={14} /></button>
+                  <button type="button" aria-label="Delete comment" onClick={() => setDoomed(c.id)}><Trash size={14} /></button>
                 </span>
               )}
             </li>
           );
         })}
       </ol>
+      {doomed && (
+        <ConfirmDialog title="Delete comment?" text="This comment will be permanently deleted. This can’t be undone." action="Delete comment"
+          onCancel={() => setDoomed(null)} onConfirm={() => destroy(doomed)} />
+      )}
     </div>
   );
 }

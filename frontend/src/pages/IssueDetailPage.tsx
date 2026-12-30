@@ -8,6 +8,7 @@ import {
 import type { Issue } from '../app/api';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { ConfirmDialog } from '../components/issues/ConfirmDialog';
 import { Conversation } from '../components/issues/Conversation';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS } from '../utils/issue-status';
 import './issueDetail.css';
@@ -17,7 +18,7 @@ const STEPS: Issue['status'][] = ['to_do', 'in_progress', 'in_review', 'done'];
 const PRIORITIES = {
   critical: [CaretDoubleUp, '#b3261e'], high: [CaretUp, '#c2571a'], medium: [Equals, '#96700a'], low: [CaretDown, '#2563a8'],
 } as const;
-const TYPE_TONES = { task: '#2f4a6d', bug: '#8e2437', story: '#2f6650', epic: '#5e3a70' } as const;
+const TYPE_TONES = { task: '#2f4a6d', bug: '#8e2437', story: '#2f6650', epic: '#7c2438' } as const;
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 type Option = { value: string; label: string; mark: React.ReactNode };
@@ -80,6 +81,8 @@ function IssueDetailPage() {
   const at = order.indexOf(issueId);
   const go = (step: number) => {
     const next = order[at + step];
+    setFailed('');
+    setConfirming('');
     if (next) navigate(`/projects/${projectId}/issues/${next}`, { replace: true, state: location.state });
   };
   // Back to wherever the card was opened from; a direct link falls back to the board.
@@ -126,13 +129,8 @@ function IssueDetailPage() {
           )}
           <span>{issue?.key}</span>
           {isLead && issue && (
-            <button type="button" className={confirming === issueId ? 'is-danger' : ''} aria-label={confirming === issueId ? 'Confirm delete' : 'Delete issue'}
-              onBlur={() => setConfirming('')}
-              onClick={async () => {
-                if (confirming !== issueId) return setConfirming(issueId);
-                if (await run(deleteIssue({ projectId, issueId }))) close();
-              }}>
-              <Trash size={17} />{confirming === issueId && 'Delete?'}
+            <button type="button" aria-label="Delete issue" title="Delete issue" onClick={() => setConfirming(issueId)}>
+              <Trash size={17} />
             </button>
           )}
           <button type="button" aria-label="Close" onClick={close}><X size={18} /></button>
@@ -209,6 +207,11 @@ function IssueDetailPage() {
           </div>
         )}
       </div>
+      {issue && confirming === issueId && (
+        <ConfirmDialog title={`Delete ${issue.key}?`} text={`“${issue.title}” and its comments will be permanently deleted. This can’t be undone.`} action="Delete issue"
+          onCancel={() => setConfirming('')}
+          onConfirm={async () => { setConfirming(''); if (await run(deleteIssue({ projectId, issueId }))) close(); }} />
+      )}
     </dialog>
   );
 }

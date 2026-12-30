@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LandingPage } from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
@@ -20,6 +20,12 @@ import { setCredentials, logout } from './features/auth/authSlice';
 import type { AppDispatch } from './app/store';
 
 
+
+// The page the issue was opened from stays behind the panel.
+function IssueScreen() {
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  return <>{from === 'issues' ? <IssuesPage /> : from === 'backlog' ? <BacklogPage /> : <BoardPage />}<IssueDetailPage /></>;
+}
 
 function App() {
   const dispatch = useDispatch<AppDispatch>();
@@ -82,7 +88,7 @@ function App() {
             <Route path="/projects/:projectId/members" element={<MembersPage />} />
             <Route path="/projects/:projectId/issues" element={<IssuesPage />} />
             <Route path="/projects/:projectId/issues/new" element={<CreateIssuePage />} />
-            <Route path="/projects/:projectId/issues/:issueId" element={<><BoardPage /><IssueDetailPage /></>} />
+            <Route path="/projects/:projectId/issues/:issueId" element={<IssueScreen />} />
             <Route path="/projects/:projectId/backlog" element={<BacklogPage />} />
             <Route path="/projects/:projectId/board" element={<BoardPage />} />
           </Route>

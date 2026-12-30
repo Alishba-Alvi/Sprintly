@@ -256,7 +256,7 @@ export default function BacklogPage() {
       >
         {typeMark(issue.type)}
         <span className="bl-key">{issue.key}</span>
-        <Link to={`/projects/${projectId}/issues/${issue.id}`} draggable={false}>{issue.title}</Link>
+        <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'backlog' }} draggable={false}>{issue.title}</Link>
         {canWrite ? (
           <Menu className="bl-status" label={`Status of ${issue.key}: ${STATUS_LABEL[issue.status]}`}
             trigger={<span data-s={issue.status}>{STATUS_LABEL[issue.status]}<ChevronDown size={12} strokeWidth={2.5} /></span>}
@@ -411,7 +411,7 @@ export default function BacklogPage() {
                         {typeMark(issue.type)}<small>{issue.key}</small>
                         <span className="bl-prio" data-p={issue.priority} title={`${PRIORITY_LABEL[issue.priority]} priority`}><Priority size={16} aria-label={`${PRIORITY_LABEL[issue.priority]} priority`} /></span>
                       </div>
-                      <Link to={`/projects/${projectId}/issues/${issue.id}`} draggable={false}>{issue.title}</Link>
+                      <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'backlog' }} draggable={false}>{issue.title}</Link>
                       {canWrite && next && <button type="button" data-to={next[0]} onClick={() => void setStatus(issue, next[0])}>{next[1]}</button>}
                     </article>
                   );

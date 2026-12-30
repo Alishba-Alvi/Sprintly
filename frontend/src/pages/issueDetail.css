@@ -49,7 +49,7 @@
 .is-dot { width: 8px; height: 8px; border-radius: 50%; background: #d9598c; }
 .is-dot[data-s='in_progress'] { background: #e28a2b; }
 .is-dot[data-s='in_review'] { background: #14958f; }
-.is-dot[data-s='done'] { background: #6d55c8; }
+.is-dot[data-s='done'] { background: #4f7a3a; }
 .is-face, .cv i { display: grid; place-items: center; flex: none; border-radius: 50%; background: #f3dfe4; color: var(--wine); font-style: normal; font-weight: 700; }
 .is-face { width: 20px; height: 20px; font-size: 10px; }
 .is-labels { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -98,3 +98,29 @@
 @keyframes is-slide { from { translate: 40px 0; opacity: 0; } }
 @keyframes is-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .is[open], .is-body { animation: none; } }
+
+/* Polish */
+.is header { padding: 10px 14px; }
+.is h1 { font-size: 21px; }
+.is-top { gap: 12px; padding: 18px 22px; }
+.is-move { height: 34px; padding: 0 14px; border-radius: 9px; box-shadow: 0 1px 2px rgba(38, 25, 30, 0.2); }
+.is-about { margin: 0; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); }
+.is-about:hover:enabled { border-color: #d8d3d7; background: #fff; }
+.is textarea, .is textarea:focus { border: 1px solid #dedade; border-radius: 10px; background: #fff; outline: 0; box-shadow: 0 1px 2px rgba(38, 25, 30, 0.05); }
+.is textarea:focus { border-color: #8f8790; box-shadow: 0 0 0 3px rgba(38, 35, 42, 0.07); }
+.is-fields { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.is-field { min-height: 36px; }
+
+/* Confirmation */
+.cf { width: min(400px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: #fff; color: #26232a; box-shadow: 0 24px 60px rgba(38, 25, 30, 0.25); }
+.cf::backdrop { background: rgba(38, 25, 30, 0.4); }
+.cf[open] { animation: cf-in 0.18s ease-out; }
+.cf > div { padding: 22px; }
+.cf i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #fbeaee; color: #a3233f; }
+.cf h2 { margin: 14px 0 6px; font: 600 17px var(--font-sans); }
+.cf p { margin: 0; color: #6c6771; font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.cf footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.cf button { height: 36px; padding: 0 14px; border: 1px solid #e3e0e4; border-radius: 9px; background: #fff; color: #26232a; font: 600 13px var(--font-sans); cursor: pointer; }
+.cf .cf-go { border-color: #a3233f; background: #a3233f; color: #fff; }
+@keyframes cf-in { from { opacity: 0; scale: 0.96; } }
+@media (prefers-reduced-motion: reduce) { .cf[open] { animation: none; } }

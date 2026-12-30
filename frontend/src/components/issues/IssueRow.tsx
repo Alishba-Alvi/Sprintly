@@ -47,6 +47,7 @@ export function IssueRow({ projectId, issue }: IssueRowProps) {
   return (
     <Link
       to={`/projects/${projectId}/issues/${issue.id}`}
+      state={{ from: 'issues' }}
       style={{
         display: 'flex',
         alignItems: 'center',

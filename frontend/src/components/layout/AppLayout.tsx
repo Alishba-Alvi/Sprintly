@@ -7,6 +7,10 @@ export function AppLayout() {
   const location = useLocation();
   const { projectId } = useParams<{ projectId: string }>();
 
+  // Moving between issues must not remount the page, or the panel loses its size.
+  const from = (location.state as { from?: string } | null)?.from ?? 'board';
+  const pageKey = location.pathname.replace(/\/issues\/(?!new$)[^/]+$/, `/panel-${from}`);
+
   const [search, setSearch] = useSearchParams();
   const closeModal = () => setSearch((p) => { p.delete('new'); return p; }, { replace: true });
 
@@ -15,7 +19,7 @@ export function AppLayout() {
       <Sidebar />
       <main style={{ flex: 1, minWidth: 0 }}>
         {projectId && <ProjectTabs projectId={projectId} />}
-        <div key={location.pathname} className="route-transition">
+        <div key={pageKey} className="route-transition">
           <Outlet />
         </div>
       </main>
