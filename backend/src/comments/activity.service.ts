@@ -26,7 +26,7 @@ export class ActivityService {
 
     const [data, total] = await this.activityRepository.findAndCount({
       where: { issueId },
-      order: { createdAt: 'ASC' },
+      order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });

@@ -41,7 +41,7 @@ export class CommentsService {
 
     const [data, total] = await this.commentsRepository.findAndCount({
       where: { issueId },
-      order: { createdAt: 'ASC' },
+      order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });

@@ -35,8 +35,8 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
-  const events = activity.currentData?.data.length ?? 0;
-  const notes = comments.currentData?.data.length ?? 0;
+  const events = activity.currentData?.total ?? 0;
+  const notes = comments.currentData?.total ?? 0;
   const items = (history
     ? (activity.currentData?.data ?? []).map((a) => ({ at: a.createdAt, comment: null, event: a }))
     : (comments.currentData?.data ?? []).map((c) => ({ at: c.createdAt, comment: c, event: null }))
