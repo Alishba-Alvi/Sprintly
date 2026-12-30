@@ -93,3 +93,17 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 @keyframes iss-land { 30% { background: #fbf3d0; } }
 @media (max-width: 700px) { .iss { padding-inline: 14px; } .iss-key, .iss-prio { display: none; } .iss-tools { margin-left: 0; flex-wrap: wrap; } .iss-tabs { max-width: 100%; overflow-x: auto; } }
 @media (prefers-reduced-motion: reduce) { .iss *, .is[data-dock] { animation: none !important; transition: none !important; } }
+
+/* Quieter: space separates things, so most lines, fills and boxes can go */
+.iss-tabs { padding: 0; border: 0; background: none; }
+.iss-search, #root .iss .pm-btn { border-color: transparent; }
+.iss-list { padding: 4px 8px 10px; border: 0; }
+.iss-group + .iss-group { margin-top: 14px; border-top: 0; }
+.iss-group h2 button { padding: 0 8px; border-bottom: 1px solid #f1eef0; background: none; }
+.iss-group > p { padding-inline: 8px; border-top: 0; }
+.iss-row { padding: 0 8px; border-top: 0; border-radius: 8px; }
+.iss-row .iss-step { opacity: 0.55; }
+.iss-row:hover .iss-step, .iss-step:focus-visible { opacity: 1; }
+.iss-prio { color: #8a858d; }
+.iss-type, .iss-type[data-t='bug'] { border: 0; }
+.iss-type[data-t='bug'] { background: #fbecef; }
