@@ -106,9 +106,22 @@ function IssueDetailPage() {
     if (!el || el.open) return;
     el.style.setProperty('--from-x', `${lastClick.x - window.innerWidth / 2}px`);
     el.style.setProperty('--from-y', `${lastClick.y - window.innerHeight / 2}px`);
-    el.showModal();
+    // From the issue list on a wide screen it docks beside the list; otherwise it is a modal.
+    if (from === 'issues' && window.matchMedia('(min-width: 1180px)').matches) {
+      el.dataset.dock = '';
+      el.show();
+    } else el.showModal();
     el.focus();
   }, []);
+
+  // A docked panel is not modal and focus may be on the list, so Escape is heard on the window.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && dialog.current && 'dock' in dialog.current.dataset && !(e.target as HTMLElement).closest('input, textarea, [popover], dialog dialog')) close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const run = async (request: { unwrap: () => Promise<unknown> }) => {
     setFailed('');

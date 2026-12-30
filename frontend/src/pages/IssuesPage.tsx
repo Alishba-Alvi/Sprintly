@@ -1,119 +1,228 @@
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { useListIssuesQuery } from '../app/api';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { ChevronDown, Plus, Search, UserPlus } from 'lucide-react';
+import { api, useGetBoardQuery, useGetProjectMembersQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
+import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
-import { PageHeader } from '../components/layout/PageHeader';
-import { Card } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { EmptyState } from '../components/ui/EmptyState';
-import { SkeletonRow } from '../components/ui/Skeleton';
-import { Pagination } from '../components/ui/Pagination';
-import { IssueFilters, type IssueFilterState } from '../components/issues/IssueFilters';
-import { IssueRow } from '../components/issues/IssueRow';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { ALLOWED_TRANSITIONS, STATUS_LABELS, transitionLabel, type IssueStatus } from '../utils/issue-status';
+import { PriorityMenu } from './BoardExtras';
+import { StageDial } from './StageDial';
+import './board.css';
+import './polish.css';
+import './issues.css';
 
-const emptyFilters: IssueFilterState = { search: '', status: '', type: '', priority: '' };
+// Most urgent first: what is being worked on, then what is waiting.
+const ORDER: IssueStatus[] = ['in_progress', 'in_review', 'to_do', 'done'];
+const NEXT: Record<IssueStatus, IssueStatus> = { to_do: 'in_progress', in_progress: 'in_review', in_review: 'done', done: 'in_progress' };
+const EMPTY: Record<IssueStatus, string> = {
+  in_progress: 'Nothing in progress. Start a task from To Do.',
+  in_review: 'Nothing waiting for review.',
+  to_do: 'No tasks waiting.',
+  done: 'Finished tasks collect here.',
+};
+const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
+type Tab = (typeof TABS)[number];
 
 function IssuesPage() {
   useDocumentTitle('Issues');
 
-  const { projectId } = useParams<{ projectId: string }>();
-  const [filters, setFilters] = useState<IssueFilterState>(emptyFilters);
-  const [page, setPage] = useState(1);
-
+  const { projectId = '', issueId } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const me = useSelector((s: RootState) => s.auth.user?.id);
   const { canWrite, isReady } = useProjectRole(projectId);
+  // The board endpoint returns every issue, so counts and filters are never per page.
+  const { currentData: columns, error } = useGetBoardQuery(projectId);
+  const { data: members = [] } = useGetProjectMembersQuery(projectId);
+  const [transition] = useTransitionIssueMutation();
+  const [update] = useUpdateIssueMutation();
 
-  const handleFiltersChange = (next: IssueFilterState) => {
-    setFilters(next);
-    setPage(1);
+  const [tab, setTab] = useState<Tab>('All');
+  const [query, setQuery] = useState('');
+  const [prio, setPrio] = useState('');
+  const [showDone, setShowDone] = useState(false);
+  const [landed, setLanded] = useState('');
+  const [toast, setToast] = useState<{ id: string; from: IssueStatus; to: IssueStatus } | null>(null);
+  const [failed, setFailed] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const canCreate = isReady && canWrite;
+
+  // "/" searches, "n" creates.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, dialog')) return;
+      if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === 'n' && canCreate) { e.preventDefault(); navigate(`/projects/${projectId}/issues/new`); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canCreate, navigate, projectId]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const all = columns?.flatMap((c) => c.issues) ?? [];
+  const inTab: Record<Tab, (i: Issue) => boolean> = {
+    All: () => true,
+    Mine: (i) => i.assigneeId === me,
+    Bugs: (i) => i.type === 'bug',
+    Unassigned: (i) => !i.assigneeId,
+  };
+  const needle = query.trim().toLowerCase();
+  const filtering = tab !== 'All' || !!prio || !!needle;
+  const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle)));
+  const done = all.filter((i) => i.status === 'done').length;
+
+  const move = async (issue: Issue, to: IssueStatus, undoable = true) => {
+    const from = issue.status;
+    setFailed('');
+    setToast(null);
+    let patch!: { undo: () => void };
+    const apply = () => flushSync(() => {
+      setLanded(issue.id);
+      patch = dispatch(api.util.updateQueryData('getBoard', projectId, (draft) => {
+        const source = draft.find((c) => c.status === from);
+        const target = draft.find((c) => c.status === to);
+        const at = source?.issues.findIndex((i) => i.id === issue.id) ?? -1;
+        if (!source || !target || at < 0) return;
+        const [moved] = source.issues.splice(at, 1);
+        moved.status = to;
+        target.issues.push(moved);
+      }));
+    });
+    // The row glides to its new group.
+    const animate = 'startViewTransition' in document && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (animate) await document.startViewTransition(apply).updateCallbackDone;
+    else apply();
+    try {
+      await transition({ projectId, issueId: issue.id, status: to }).unwrap();
+      if (undoable) setToast({ id: issue.id, from, to });
+    } catch {
+      patch.undo();
+      setLanded('');
+      setFailed('Could not move the issue. Please try again.');
+    }
   };
 
-  const { data, isLoading, isFetching, error } = useListIssuesQuery({
-    projectId: projectId!,
-    status: filters.status || undefined,
-    type: filters.type || undefined,
-    priority: filters.priority || undefined,
-    search: filters.search || undefined,
-    page,
-    limit: 20,
-  });
+  const assignToMe = async (id: string) => {
+    setFailed('');
+    try { await update({ projectId, issueId: id, body: { assigneeId: me } }).unwrap(); }
+    catch { setFailed('Could not assign the issue. Please try again.'); }
+  };
 
-  const hasActiveFilters = !!(filters.search || filters.status || filters.type || filters.priority);
-  const showNewIssueButton = isReady && canWrite;
+  const undo = () => {
+    const issue = all.find((i) => i.id === toast?.id);
+    if (!toast || !issue) return;
+    // Finished work cannot go straight back to review, so it reopens to In Progress.
+    void move(issue, ALLOWED_TRANSITIONS[toast.to].includes(toast.from) ? toast.from : ALLOWED_TRANSITIONS[toast.to][0], false);
+  };
+
+  const row = (issue: Issue) => {
+    const owner = members.find((m) => m.userId === issue.assigneeId)?.user.name;
+    const to = NEXT[issue.status];
+    return (
+      <li key={issue.id} className="iss-row" data-on={issue.id === issueId || undefined} data-landed={issue.id === landed || undefined}
+        style={{ viewTransitionName: `issue-${issue.id}` }}>
+        <button type="button" className="iss-step" disabled={!canWrite} onClick={() => void move(issue, to)}
+          aria-label={`${transitionLabel(issue.status, to)}: ${issue.title}`} title={transitionLabel(issue.status, to)}>
+          <StageDial status={issue.status} />
+        </button>
+        <span className="iss-key">{issue.key}</span>
+        <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'issues' }} replace={!!issueId}
+          aria-current={issue.id === issueId ? 'true' : undefined}>{issue.title}</Link>
+        {issue.type !== 'task' && <span className="iss-type" data-t={issue.type}>{issue.type}</span>}
+        <span className="iss-prio" data-p={issue.priority} title="Priority">{issue.priority}</span>
+        {issue.assigneeId ? (
+          <span className="iss-face" title={owner}>{owner?.slice(0, 1).toUpperCase()}</span>
+        ) : (
+          <button type="button" className="iss-take" disabled={!canWrite || !me} onClick={() => void assignToMe(issue.id)}
+            aria-label={`Assign ${issue.title} to me`} title="Assign to me">
+            <UserPlus size={13} />
+          </button>
+        )}
+      </li>
+    );
+  };
 
   return (
-    <div>
-      <PageHeader
-        title="Issues"
-        breadcrumbs={[{ label: 'Projects', to: '/projects' }, { label: 'Issues' }]}
-        action={
-          showNewIssueButton ? (
-            <Link to={`/projects/${projectId}/issues/new`}>
-              <Button variant="primary">New issue</Button>
-            </Link>
-          ) : undefined
-        }
-      />
-
-      <div style={{ padding: 'var(--space-6)' }}>
-        <Card padding="none">
-          <IssueFilters filters={filters} onChange={handleFiltersChange} />
-
-          <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
-            {isLoading && (
-              <>
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-              </>
-            )}
-
-            {error && (
-              <div style={{ padding: 'var(--space-5)' }}>
-                <ErrorBanner message="Failed to load issues. Try refreshing." />
-              </div>
-            )}
-
-            {data && data.data.length === 0 && !isLoading && (
-              <EmptyState
-                title={hasActiveFilters ? 'No matching issues' : 'No issues yet'}
-                description={
-                  hasActiveFilters
-                    ? 'Try adjusting or clearing your filters.'
-                    : showNewIssueButton
-                      ? 'Create the first issue to start tracking work on this project.'
-                      : 'No issues have been created in this project yet.'
-                }
-                action={
-                  hasActiveFilters ? (
-                    <Button variant="secondary" onClick={() => handleFiltersChange(emptyFilters)}>
-                      Clear filters
-                    </Button>
-                  ) : showNewIssueButton ? (
-                    <Link to={`/projects/${projectId}/issues/new`}>
-                      <Button variant="primary">Create an issue</Button>
-                    </Link>
-                  ) : undefined
-                }
-              />
-            )}
-
-            {data && data.data.length > 0 && (
-              <div style={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity var(--duration-fast) var(--ease-out)' }}>
-                {data.data.map((issue) => (
-                  <IssueRow key={issue.id} projectId={projectId!} issue={issue} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {data && data.total > 0 && (
-            <Pagination page={data.page} limit={data.limit} total={data.total} onPageChange={setPage} />
+    <div className="bd-page iss">
+      <header className="bd-head">
+        <div className="iss-tabs" role="group" aria-label="Show">
+          {TABS.map((t) => (
+            <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>
+              {t}<b key={all.filter(inTab[t]).length}>{all.filter(inTab[t]).length}</b>
+            </button>
+          ))}
+        </div>
+        <div className="bd-tools">
+          <label className="bd-search">
+            <Search size={16} aria-hidden="true" />
+            <input ref={searchRef} type="search" aria-label="Search issues" placeholder="Find an issue" value={query}
+              onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur(); } }} />
+            <kbd>{query ? 'Esc' : '/'}</kbd>
+          </label>
+          <PriorityMenu value={prio} onChange={setPrio}
+            counts={all.reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1 }), { '': all.length })} />
+        </div>
+        <div className="bd-end">
+          {all.length > 0 && (
+            <div className="iss-meter" title={`${done} of ${all.length} issues done`}>
+              <i><i style={{ width: `${(done / all.length) * 100}%` }} /></i>
+              <b key={done}>{done}/{all.length}</b> done
+            </div>
           )}
-        </Card>
+          {canCreate && (
+            <Link to={`/projects/${projectId}/issues/new`} className="iss-new"><Plus size={17} strokeWidth={2.6} />New issue</Link>
+          )}
+        </div>
+      </header>
+
+      <div className="bd-body">
+        {failed && <ErrorBanner message={failed} />}
+        {error && <ErrorBanner message="Failed to load issues. Try refreshing." />}
+        {!columns && !error && <div className="bd-skeleton" aria-label="Loading issues" />}
+
+        {columns && filtering && visible.length === 0 && (
+          <div className="iss-none">
+            <p>No issues match.</p>
+            <button type="button" onClick={() => { setTab('All'); setPrio(''); setQuery(''); }}>Show all issues</button>
+          </div>
+        )}
+
+        {columns && !(filtering && visible.length === 0) && ORDER.map((status) => {
+          const list = visible.filter((i) => i.status === status);
+          if (filtering && !list.length) return null;
+          // Done stays folded unless it is being searched or holds the open issue.
+          const open = status !== 'done' || showDone || !!needle || list.some((i) => i.id === issueId);
+          return (
+            <section key={status} className="iss-group" data-status={status}>
+              <h2>
+                <button type="button" disabled={status !== 'done'} aria-expanded={open} onClick={() => setShowDone(!showDone)}>
+                  <StageDial status={status} />{STATUS_LABELS[status]}<b key={list.length}>{list.length}</b>
+                  {status === 'done' && <ChevronDown size={16} />}
+                </button>
+              </h2>
+              {open && (list.length ? <ul>{list.map(row)}</ul> : <p>{EMPTY[status]}</p>)}
+            </section>
+          );
+        })}
+      </div>
+
+      <div aria-live="polite">
+        {toast && (
+          <div className="bd-toast" key={`${toast.id}-${toast.to}`}>
+            {toast.to === 'done' && <><i /><i /><i /></>}
+            <span>{toast.to === 'done' ? 'Done. Nice work!' : `Moved to ${STATUS_LABELS[toast.to]}`}</span>
+            <button type="button" onClick={undo}>{toast.to === 'done' ? 'Reopen' : 'Undo'}</button>
+          </div>
+        )}
       </div>
     </div>
   );
