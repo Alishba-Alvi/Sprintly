@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronDown, Plus, Search, UserPlus } from 'lucide-react';
+import { ChevronDown, Plus, Search, SearchX, UserPlus, X } from 'lucide-react';
 import { api, useGetBoardQuery, useGetProjectMembersQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
 import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
@@ -165,7 +165,9 @@ function IssuesPage() {
             <Search size={16} aria-hidden="true" />
             <input ref={searchRef} type="search" aria-label="Search issues" placeholder="Find an issue" value={query}
               onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur(); } }} />
-            <kbd>{query ? 'Esc' : '/'}</kbd>
+            {query
+              ? <button type="button" aria-label="Clear search" title="Clear (Esc)" onClick={() => { setQuery(''); searchRef.current?.focus(); }}><X size={14} /></button>
+              : <kbd>/</kbd>}
           </label>
           <PriorityMenu value={prio} onChange={setPrio}
             counts={all.reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1 }), { '': all.length })} />
@@ -182,12 +184,14 @@ function IssuesPage() {
 
         {columns && filtering && visible.length === 0 && (
           <div className="iss-none">
-            <p>No issues match.</p>
-            <button type="button" onClick={() => { setTab('All'); setPrio(''); setQuery(''); }}>Show all issues</button>
+            <span><SearchX size={22} aria-hidden="true" /></span>
+            <h2>{needle ? `Nothing matches “${query.trim()}”` : prio ? `No ${prio} priority issues here` : 'Nothing in this view'}</h2>
+            <p>{all.length} {all.length === 1 ? 'issue is' : 'issues are'} hidden by your filters.</p>
+            <button type="button" onClick={() => { setTab('All'); setPrio(''); setQuery(''); }}>Clear filters</button>
           </div>
         )}
 
-        {columns && !(filtering && visible.length === 0) && <div className="iss-list">{ORDER.map((status) => {
+        {columns && !(filtering && visible.length === 0) && <div className="iss-list" key={`${tab}-${prio}`}>{ORDER.map((status) => {
           const list = visible.filter((i) => i.status === status);
           if (filtering && !list.length) return null;
           // Done stays folded unless it is being searched or holds the open issue.
