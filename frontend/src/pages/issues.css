@@ -102,8 +102,22 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 .iss-group h2 button { padding: 0 8px; border-bottom: 1px solid #f1eef0; background: none; }
 .iss-group > p { padding-inline: 8px; border-top: 0; }
 .iss-row { padding: 0 8px; border-top: 0; border-radius: 8px; }
-.iss-row .iss-step { opacity: 0.55; }
-.iss-row:hover .iss-step, .iss-step:focus-visible { opacity: 1; }
+.iss-row .iss-step svg { width: 14px; height: 14px; }
 .iss-prio { color: #8a858d; }
 .iss-type, .iss-type[data-t='bug'] { border: 0; }
 .iss-type[data-t='bug'] { background: #fbecef; }
+
+/* Low glare: a soft sage surface from the mint canvas instead of pure white */
+.iss { --panel: #e4edea; --lift: #f2f7f5; --line: #d3dfdb; }
+.iss-list, .iss-none, .iss-search, #root .iss .pm-btn { background: var(--panel); }
+.iss-row { background: transparent; }
+.iss-row:hover { background: var(--lift); }
+.iss-row[data-on] { background: #f3e6e9; }
+.iss-group h2 button { border-bottom-color: var(--line); }
+.iss-group > p { border: 0; background: transparent; box-shadow: none; }
+.iss-group ul { border: 0; background: transparent; box-shadow: none; }
+.iss-key, .iss-prio { color: #56605d; }
+.iss-prio[data-p='high'], .iss-prio[data-p='critical'] { color: #a03d0b; }
+.iss-tabs button:hover { background: var(--panel); }
+.iss-tabs button[aria-pressed='true'] { background: #ecdde1; }
+.iss-search kbd { background: var(--lift); }
