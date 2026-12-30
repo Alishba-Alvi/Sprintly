@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowsOutSimple, BookmarkSimple, Bug, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Lightning, Trash, User, X } from '@phosphor-icons/react';
+import { ArrowsInSimple, ArrowsOutSimple, BookmarkSimple, Bug, CalendarBlank, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Flag, Lightning, Shapes, Tag, Trash, User, UserCircle, X } from '@phosphor-icons/react';
 import {
   useDeleteIssueMutation, useGetBoardQuery, useGetIssueQuery, useGetLabelsQuery, useGetProjectMembersQuery, useGetMyProjectsQuery,
   useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation,
 } from '../app/api';
 import type { Issue } from '../app/api';
+import type { RootState } from '../app/store';
+import { formatRelativeTime } from '../utils/issue-activity';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ConfirmDialog } from '../components/issues/ConfirmDialog';
@@ -24,13 +27,13 @@ const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 type Option = { value: string; label: string; mark: React.ReactNode };
 
 // A dropdown in the card's own style, on the native popover (Escape and outside clicks close it).
-function Pick({ label, value, options, disabled, onPick }: { label: string; value: string; options: Option[]; disabled?: boolean; onPick: (value: string) => void }) {
+function Pick({ label, icon, value, options, disabled, onPick }: { label: string; icon?: React.ReactNode; value: string; options: Option[]; disabled?: boolean; onPick: (value: string) => void }) {
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
   const current = options.find((o) => o.value === value);
   return (
     <div className="is-field">
-      <span>{label}</span>
+      <span>{icon}{label}</span>
       <button type="button" className="is-pick" disabled={disabled} popoverTarget={id} aria-label={`${label}: ${current?.label ?? 'None'}`}
         onClick={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
@@ -113,6 +116,8 @@ function IssueDetailPage() {
   };
   const save = (body: Record<string, unknown>) => run(updateIssue({ projectId, issueId, body }));
 
+  const me = useSelector((s: RootState) => s.auth.user?.id);
+  const step = issue ? STEPS.indexOf(issue.status) : 0;
   const [wide, setWide] = useState(false);
   const next = issue && canWrite && issue.status !== 'done' ? STEPS[STEPS.indexOf(issue.status) + 1] : undefined;
   const action = { to_do: 'Start', in_progress: 'Send to review', in_review: 'Mark done', done: '' };
@@ -130,11 +135,11 @@ function IssueDetailPage() {
       }}>
       <div className="is-box">
         <header>
-          <button type="button" aria-label={wide ? 'Narrow panel' : 'Widen panel'} title="Widen" onClick={() => setWide(!wide)}><ArrowsOutSimple size={18} /></button>
+          <button type="button" aria-label={wide ? 'Narrow panel' : 'Widen panel'} title={wide ? 'Narrow' : 'Widen'} onClick={() => setWide(!wide)}>{wide ? <ArrowsInSimple size={17} weight="bold" /> : <ArrowsOutSimple size={17} weight="bold" />}</button>
           {at >= 0 && (
             <nav aria-label="Move between issues">
-              <button type="button" aria-label="Previous issue" title="Previous (↑)" disabled={at === 0} onClick={() => go(-1)}><CaretUp size={16} /></button>
-              <button type="button" aria-label="Next issue" title="Next (↓)" disabled={at === order.length - 1} onClick={() => go(1)}><CaretDown size={16} /></button>
+              <button type="button" aria-label="Previous issue" title="Previous (↑)" disabled={at === 0} onClick={() => go(-1)}><CaretUp size={15} weight="bold" /></button>
+              <button type="button" aria-label="Next issue" title="Next (↓)" disabled={at === order.length - 1} onClick={() => go(1)}><CaretDown size={15} weight="bold" /></button>
             </nav>
           )}
           <span className="is-crumb">
@@ -143,11 +148,11 @@ function IssueDetailPage() {
             {issue?.key}
           </span>
           {isLead && issue && (
-            <button type="button" aria-label="Delete issue" title="Delete issue" onClick={() => setConfirming(issueId)}>
-              <Trash size={17} />
+            <button type="button" className="is-trash" aria-label="Delete issue" title="Delete issue" onClick={() => setConfirming(issueId)}>
+              <Trash size={17} weight="duotone" />
             </button>
           )}
-          <button type="button" aria-label="Close" onClick={close}><X size={18} /></button>
+          <button type="button" aria-label="Close" onClick={close}><X size={17} weight="bold" /></button>
         </header>
 
         {!issue ? (
@@ -188,30 +193,38 @@ function IssueDetailPage() {
             </section>
 
             <aside className="is-side" aria-label="Details">
-              <h2>Details</h2>
+              <h2>Details<small>Step {step + 1} of {STEPS.length}</small></h2>
+              <ol className="is-steps" aria-label="Progress">
+                {STEPS.map((s, i) => (
+                  <li key={s} data-on={i <= step || undefined} aria-current={i === step ? 'step' : undefined}>{STATUS_LABELS[s]}</li>
+                ))}
+              </ol>
               <div className="is-fields">
-                <Pick label="Assignee" value={issue.assigneeId ?? ''} disabled={!canWrite} onPick={(v) => save({ assigneeId: v || null })}
+                <Pick label="Assignee" icon={<UserCircle size={14} weight="duotone" />} value={issue.assigneeId ?? ''} disabled={!canWrite} onPick={(v) => save({ assigneeId: v || null })}
                   options={[{ value: '', label: 'Unassigned', mark: <User size={16} /> },
                     ...members.map((m) => ({ value: m.userId, label: m.user.name, mark: <i className="is-face">{m.user.name.slice(0, 1).toUpperCase()}</i> }))]} />
-                <Pick label="Priority" value={issue.priority} disabled={!canWrite} onPick={(v) => save({ priority: v })}
+                <Pick label="Priority" icon={<Flag size={14} weight="duotone" />} value={issue.priority} disabled={!canWrite} onPick={(v) => save({ priority: v })}
                   options={(['critical', 'high', 'medium', 'low'] as const).map((p) => {
                     const [Icon, color] = PRIORITIES[p];
                     return { value: p, label: cap(p), mark: <Icon size={15} weight="bold" color={color} /> };
                   })} />
-                <Pick label="Type" value={issue.type} disabled={!canWrite} onPick={(v) => save({ type: v })}
+                <Pick label="Type" icon={<Shapes size={14} weight="duotone" />} value={issue.type} disabled={!canWrite} onPick={(v) => save({ type: v })}
                   options={(['task', 'bug', 'story', 'epic'] as const).map((t) => {
                     const Icon = TYPES[t];
                     return { value: t, label: cap(t), mark: <Icon size={15} weight="duotone" color={TYPE_TONES[t]} /> };
                   })} />
                 {issue.type !== 'epic' && (
-                  <Pick label="Epic" value={issue.epicId ?? ''} disabled={!canWrite} onPick={(v) => save({ epicId: v || null })}
+                  <Pick label="Epic" icon={<Lightning size={14} weight="duotone" />} value={issue.epicId ?? ''} disabled={!canWrite} onPick={(v) => save({ epicId: v || null })}
                     options={[{ value: '', label: 'No epic', mark: <Circle size={15} /> },
                       ...(epics?.data ?? []).filter((x) => x.id !== issueId).map((x) => ({ value: x.id, label: x.title, mark: <Lightning size={15} weight="duotone" color={TYPE_TONES.epic} /> }))]} />
                 )}
-                <div className="is-field"><span>Created</span><p>{new Date(issue.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></div>
+                <div className="is-field">
+                  <span><CalendarBlank size={14} weight="duotone" />Created</span>
+                  <p>{new Date(issue.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}<small>{formatRelativeTime(issue.createdAt)}</small></p>
+                </div>
                 {labels.length > 0 && (
                   <div className="is-field">
-                    <span>Labels</span>
+                    <span><Tag size={14} weight="duotone" />Labels</span>
                     <div className="is-labels">
                       {labels.map((l) => (
                         <button key={l.id} type="button" disabled={!canWrite} aria-pressed={mine.includes(l.id)}
@@ -223,6 +236,9 @@ function IssueDetailPage() {
                   </div>
                 )}
               </div>
+              {canWrite && me && issue.assigneeId !== me && members.some((m) => m.userId === me) && (
+                <button type="button" className="is-mine" onClick={() => save({ assigneeId: me })}><UserCircle size={16} weight="duotone" />Assign to me</button>
+              )}
             </aside>
 
             <Conversation projectId={projectId} issueId={issueId} canWrite={canWrite} isLead={isLead} />

@@ -63,6 +63,29 @@
 .cv form .cv-editing { color: var(--muted); }
 .cv-editing button { border: 0; background: none; color: var(--wine); font-weight: 600; }
 
+/* Full-width sticky bar, so nothing scrolls past beside the tabs */
+.cv-bar { position: sticky; top: 0; z-index: 2; padding: 8px 22px; background: #fff; }
+.cv .cv-tabs { position: relative; top: auto; align-self: auto; width: auto; margin: 0; border: 1px solid #e4e7ec; border-radius: 12px; }
+.cv .cv-tabs::before { border-radius: 8px; box-shadow: 0 0 0 1px rgba(124, 36, 56, 0.14), 0 3px 8px -3px rgba(124, 36, 56, 0.3); }
+.cv .cv-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; }
+.cv .cv-tabs button[aria-pressed='true'] { color: var(--wine); }
+.cv .cv-tabs button:not([aria-pressed='true']):hover { color: var(--ink); }
+
+.cv-more { align-self: center; color: var(--muted); font-size: 11.5px; }
+.cv-fold button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1px solid #e4e7ec; border-radius: 10px; background: #f9fafb; color: var(--muted); font-size: 12.5px; text-align: left; transition: border-color 0.15s, background 0.15s; }
+.cv-fold button:hover { border-color: #c9ced6; background: #fff; }
+.cv-fold i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #e8f0fe; color: #1d4ed8; }
+.cv-fold span { flex: 1; }
+.cv-fold b { color: var(--ink); font-weight: 600; }
+.cv-fold em { color: var(--wine); font-style: normal; font-weight: 600; }
+
+/* Focused message box: soft tint, wine edge and a wide gentle glow */
+.cv .cv-box { border-width: 1.5px; background: #f9fafb; transition: border-color 0.15s, box-shadow 0.25s, background 0.2s; }
+.cv .cv-box:focus-within { border-color: #a9566a; background: #fff; box-shadow: 0 0 0 4px rgba(124, 36, 56, 0.08), 0 10px 24px -12px rgba(124, 36, 56, 0.4); }
+.is .cv .cv-box textarea:focus { border: 0; outline: 0; box-shadow: none; background: none; }
+.cv form .cv-hint { margin: 0; max-height: 0; overflow: hidden; color: var(--muted); font-size: 11px; text-align: right; opacity: 0; transition: max-height 0.2s, opacity 0.2s, margin 0.2s; }
+.cv form:focus-within .cv-hint { margin: 6px 10px 0 0; max-height: 18px; opacity: 1; }
+
 @keyframes cv-pop { from { opacity: 0; translate: 0 10px; scale: 0.96; } }
 @keyframes cv-float { 50% { translate: 0 -5px; } }
 @media (hover: none) { .cv-note > span { opacity: 1; scale: 1; } }

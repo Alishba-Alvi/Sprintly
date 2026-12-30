@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { ArrowsLeftRight, ChatCircleDots, PaperPlaneRight, PencilSimple, Sparkle, Trash, UserPlus } from '@phosphor-icons/react';
+import { ArrowsLeftRight, ChatCircleDots, ClockCounterClockwise, PaperPlaneRight, PencilSimple, Sparkle, Trash, UserPlus } from '@phosphor-icons/react';
 import { useCreateCommentMutation, useDeleteCommentMutation, useGetProjectMembersQuery, useListActivityQuery, useListCommentsQuery, useUpdateCommentMutation } from '../../app/api';
 import type { RootState } from '../../app/store';
 import { formatRelativeTime, resolveMemberName } from '../../utils/issue-activity';
@@ -34,6 +34,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const [doomed, setDoomed] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [open, setOpen] = useState<string[]>([]);
 
   const events = activity.currentData?.total ?? 0;
   const notes = comments.currentData?.total ?? 0;
@@ -41,6 +42,18 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
     ? (activity.currentData?.data ?? []).map((a) => ({ at: a.createdAt, comment: null, event: a }))
     : (comments.currentData?.data ?? []).map((c) => ({ at: c.createdAt, comment: c, event: null }))
   ).sort((a, b) => a.at.localeCompare(b.at));
+
+  // Three or more moves in a row by one person on one day fold into a single line.
+  const groups = new Map<number, number>();
+  const moved = (i: number) => items[i]?.event?.action === 'status_changed';
+  for (let i = 0; i < items.length; ) {
+    let j = i + 1;
+    while (moved(i) && moved(j) && items[j].event!.actorId === items[i].event!.actorId && day(items[j].at) === day(items[i].at)) j++;
+    if (j - i >= 3) groups.set(i, j);
+    i = j;
+  }
+  const folded = new Set<number>();
+  groups.forEach((to, from) => { if (!open.includes(items[from].event!.id)) for (let i = from; i < to; i++) folded.add(i); });
 
   // After sending, bring the new message into view.
   const end = useRef<HTMLDivElement>(null);
@@ -85,16 +98,31 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
 
   return (
     <div className="cv">
-      <div className="cv-tabs" data-tab={history ? 1 : 0}>
-        <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Comments <b>{notes}</b></button>
-        <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Activity <b>{events}</b></button>
+      <div className="cv-bar">
+        <div className="cv-tabs" data-tab={history ? 1 : 0}>
+          <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}><ChatCircleDots size={16} weight="duotone" />Comments <b>{notes}</b></button>
+          <button type="button" aria-pressed={history} onClick={() => setHistory(true)}><ClockCounterClockwise size={16} weight="duotone" />Activity <b>{events}</b></button>
+        </div>
       </div>
 
       <ol>
         {!history && comments.currentData && !notes && <li className="cv-empty"><ChatCircleDots size={34} weight="duotone" />It’s quiet here. Start the conversation!</li>}
+        {items.length > 0 && items.length < (history ? events : notes) && <li className="cv-more">Showing the latest {items.length} of {history ? events : notes}</li>}
         {items.map(({ at, comment, event }, i) => {
           const divider = (i === 0 || day(items[i - 1].at) !== day(at)) && <li className="cv-day">{day(at)}</li>;
           if (event) {
+            const to = groups.get(i);
+            const shown = to !== undefined && open.includes(event.id);
+            const fold = to !== undefined && (
+              <li className="cv-fold">
+                <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? open.filter((id) => id !== event.id) : [...open, event.id])}>
+                  <i aria-hidden="true"><ArrowsLeftRight size={13} weight="bold" /></i>
+                  <span><b>{resolveMemberName(event.actorId, members)}</b> moved this {to - i} times · now <b>{status(items[to - 1].event!.toValue)}</b></span>
+                  <em>{shown ? 'Hide' : 'Show'}</em>
+                </button>
+              </li>
+            );
+            if (folded.has(i)) return <Fragment key={event.id}>{divider}{fold}</Fragment>;
             const who = resolveMemberName(event.actorId, members);
             const what = event.action === 'created' ? 'created this'
               : event.action === 'status_changed' ? `moved this to ${status(event.toValue)}`
@@ -104,6 +132,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
             return (
               <Fragment key={event.id}>
                 {divider}
+                {fold}
                 <li className="cv-event" data-a={event.action}>
                   <i aria-hidden="true"><Icon size={13} weight="bold" /></i>
                   <span><b>{who}</b> {what} <small>{formatRelativeTime(event.createdAt)}</small></span>
@@ -148,6 +177,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
             <button type="submit" aria-label={editing ? 'Save comment' : 'Send comment'} disabled={!text.trim() || creating.isLoading}><PaperPlaneRight size={16} weight="fill" /></button>
           </div>
+          <p className="cv-hint">Enter to send · Shift + Enter for a new line</p>
         </form>
       )}
       {doomed && (
