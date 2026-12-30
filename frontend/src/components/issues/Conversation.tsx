@@ -10,7 +10,6 @@ import './conversation.css';
 
 const status = (raw: string | null) => (STATUS_LABELS as Record<string, string>)[raw ?? ''] ?? raw;
 
-const EMOJI = ['👍', '🎉', '🚀', '👀', '✅'];
 const hue = (name: string) => [...name].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7);
 const day = (at: string) => {
   const date = new Date(at).toDateString();
@@ -115,14 +114,17 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
           const c = comment!;
           const who = resolveMemberName(c.authorId, members);
           const own = c.authorId === me;
+          // Messages in a row from one person on one day share a single name and picture.
+          const same = !divider && items[i - 1].comment?.authorId === c.authorId;
           return (
             <Fragment key={c.id}>
               {divider}
-              <li className={`cv-note${own ? ' own' : ''}${editing === c.id ? ' editing' : ''}`}>
-                <i aria-hidden="true" style={{ '--h': hue(who) } as React.CSSProperties}>{who.slice(0, 1).toUpperCase()}</i>
+              <li className={`cv-note${own ? ' own' : ''}${same ? ' same' : ''}${editing === c.id ? ' editing' : ''}`}>
+                {!own && <i aria-hidden="true" style={{ '--h': hue(who) } as React.CSSProperties}>{who.slice(0, 1).toUpperCase()}</i>}
                 <div>
-                  <small><b>{own ? 'You' : who}</b> {formatRelativeTime(c.createdAt)}</small>
+                  {!own && !same && <b>{who}</b>}
                   <p>{c.body}</p>
+                  <time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
                 </div>
                 {canWrite && (own || isLead) && (
                   <span>
@@ -140,10 +142,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
       {canWrite && !history && (
         <form onSubmit={send}>
           {failed && <p role="alert">{failed}</p>}
-          <div className="cv-emoji">
-            {EMOJI.map((x) => <button key={x} type="button" aria-label={`Add ${x}`} onClick={() => { setText((t) => t + x); box.current?.focus(); }}>{x}</button>)}
-            {editing && <button type="button" className="cv-cancel" onClick={() => { setEditing(null); setText(''); }}>Cancel edit</button>}
-          </div>
+          {editing && <p className="cv-editing">Editing message <button type="button" onClick={() => { setEditing(null); setText(''); }}>Cancel</button></p>}
           <div className="cv-box">
             <textarea ref={box} rows={1} aria-label="Comment" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />

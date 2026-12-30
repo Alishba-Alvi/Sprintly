@@ -21,8 +21,6 @@
 .cv-note.own > div { border-radius: 16px 16px 4px 16px; background: #f8ecef; }
 .cv-note:hover > div { translate: 0 -1px; box-shadow: 0 6px 14px -8px rgba(16, 24, 40, 0.3); }
 .cv-note.editing > div { outline: 2px dashed var(--wine); outline-offset: 2px; }
-.cv-note small { font-size: 11px; color: var(--muted); }
-.cv-note small b { margin-right: 6px; color: var(--ink); font-size: 12px; }
 .cv-note p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cv-note > span { display: flex; gap: 2px; align-self: center; opacity: 0; scale: 0.8; transition: opacity 0.15s, scale 0.2s; }
 .cv-note:hover > span, .cv-note:focus-within > span { opacity: 1; scale: 1; }
@@ -39,11 +37,6 @@
 
 .cv form { position: sticky; bottom: 0; z-index: 2; padding: 8px 22px 14px; background: #fff; }
 .cv form p { margin: 0 0 6px; color: #a3233f; font-size: 12.5px; }
-.cv-emoji { display: flex; gap: 4px; margin-bottom: 6px; }
-.cv-emoji button { height: 28px; min-width: 34px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 14px; transition: translate 0.15s, scale 0.15s; }
-.cv-emoji button:hover { translate: 0 -3px; scale: 1.12; }
-.cv-emoji button:active { scale: 0.9; }
-.cv-emoji .cv-cancel { margin-left: auto; padding: 0 12px; font-size: 12px; color: var(--muted); }
 .cv-box { display: flex; align-items: flex-end; gap: 6px; padding: 4px 4px 4px 8px; border: 1px solid #d9dde3; border-radius: 22px; transition: border-color 0.15s, box-shadow 0.2s; }
 .cv-box:focus-within { border-color: var(--wine); box-shadow: 0 0 0 3px rgba(124, 36, 56, 0.1); }
 .is .cv .cv-box textarea { flex: 1; field-sizing: content; min-height: 34px; max-height: 120px; padding: 7px 6px; border: 0; background: none; box-shadow: none; }
@@ -52,6 +45,23 @@
 .cv-box button:enabled:hover { scale: 1.1; }
 .cv-box button:enabled:hover svg { translate: 2px -1px; rotate: -12deg; }
 .cv-box button svg { transition: translate 0.2s, rotate 0.2s; }
+
+/* Compact and quiet: a small switch, tight groups, time tucked into the bubble */
+.cv-tabs { align-self: flex-start; width: 260px; border-radius: 10px; }
+.cv-tabs button { height: 28px; }
+.cv ol { gap: 8px; }
+.cv-day { background: none; font-weight: 500; }
+.cv-note.same { margin-top: -5px; }
+.cv-note.same > i { visibility: hidden; }
+.cv-note > div { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 10px; padding: 7px 12px; border-radius: 14px; }
+.cv-note.own > div { border-radius: 14px; }
+.cv-note > div > b { flex-basis: 100%; font-size: 12px; }
+.cv-note p { margin: 0; min-width: 0; }
+.cv-note time { margin-left: auto; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
+.cv-note > i { align-self: flex-start; }
+.cv-editing { display: flex; justify-content: space-between; }
+.cv form .cv-editing { color: var(--muted); }
+.cv-editing button { border: 0; background: none; color: var(--wine); font-weight: 600; }
 
 @keyframes cv-pop { from { opacity: 0; translate: 0 10px; scale: 0.96; } }
 @keyframes cv-float { 50% { translate: 0 -5px; } }

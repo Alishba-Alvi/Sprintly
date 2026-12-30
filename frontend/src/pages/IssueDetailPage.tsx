@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, ArrowsOutSimple, BookmarkSimple, Bug, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Lightning, Trash, User, X } from '@phosphor-icons/react';
+import { ArrowsOutSimple, BookmarkSimple, Bug, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Lightning, Trash, User, X } from '@phosphor-icons/react';
 import {
   useDeleteIssueMutation, useGetBoardQuery, useGetIssueQuery, useGetLabelsQuery, useGetProjectMembersQuery, useGetMyProjectsQuery,
   useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation,
@@ -165,7 +165,7 @@ function IssueDetailPage() {
                     .map((step) => ({ value: step, label: STATUS_LABELS[step], mark: <i className="is-dot" data-s={step} /> }))} />
               {next && (
                 <button type="button" className="is-move" onClick={() => run(transition({ projectId, issueId, status: next }))}>
-                  {action[issue.status]} <ArrowRight size={16} weight="bold" />
+                  {action[issue.status]}
                 </button>
               )}
               </div>
