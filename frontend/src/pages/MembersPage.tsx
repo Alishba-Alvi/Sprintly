@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import './members.css';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../app/store';
@@ -12,15 +14,83 @@ import {
   useUpdateProjectMutation,
   useArchiveProjectMutation,
 } from '../app/api';
-import { PageHeader } from '../components/layout/PageHeader';
-import { Card } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { EmptyState } from '../components/ui/EmptyState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+
+type Role = 'lead' | 'member' | 'viewer';
+const ROLES: Role[] = ['lead', 'member', 'viewer'];
+const ROLE_HELP: Record<Role, string> = {
+  lead: 'Manages people and settings',
+  member: 'Works on issues and sprints',
+  viewer: 'Follows along, read only',
+};
+
+// A small popover menu: closes on outside click, Escape, or after a choice.
+function Menu({ label, className, right, disabled, children, items }: {
+  label: string; className: string; right?: boolean; disabled?: boolean; children: ReactNode;
+  items: { key: string; content: ReactNode; checked?: boolean; onSelect: () => void }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <div className="mb-pick" ref={ref}>
+      <button type="button" className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+        disabled={disabled} onClick={() => setOpen((o) => !o)}>
+        {children}
+      </button>
+      {open && (
+        <div className={right ? 'mb-menu right' : 'mb-menu'} role="menu">
+          {items.map((i) => (
+            <button key={i.key} type="button" role={i.checked === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={i.checked} onClick={() => { setOpen(false); i.onSelect(); }}>
+              {i.content}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RolePicker({ value, onChange, disabled, label }: {
+  value: Role; onChange: (r: Role) => void; disabled?: boolean; label: string;
+}) {
+  return (
+    <div data-role={value}>
+      <Menu label={label} className="mb-pill" disabled={disabled}
+        items={ROLES.map((r) => ({
+          key: r, checked: r === value, onSelect: () => r !== value && onChange(r),
+          content: <>{r}<small>{ROLE_HELP[r]}</small></>,
+        }))}>
+        {value}
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      </Menu>
+    </div>
+  );
+}
+
+function Dialog({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  return <dialog ref={ref} onClose={onClose}>{children}</dialog>;
+}
 
 function MembersPage() {
   useDocumentTitle('Members');
@@ -150,281 +220,178 @@ function MembersPage() {
     setIsEditingProject(false);
   };
 
-  // A small, static neutral placeholder — matches the page's existing
-  // "Loading members..." text convention rather than inventing a new
-  // shimmer/skeleton pattern the rest of the codebase doesn't use.
-  const InlinePlaceholder = ({ width = 90 }: { width?: number }) => (
-    <span
-      style={{
-        display: 'inline-block',
-        width,
-        height: 14,
-        borderRadius: 'var(--radius-sm)',
-        background: 'var(--bg-surface-2)',
-      }}
-    />
+  const [query, setQuery] = useState('');
+  const [inviting, setInviting] = useState(false);
+  const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
+
+  const all = members ?? [];
+  const shown = all.filter(
+    (m) =>
+      `${m.user.name} ${m.user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const message = (err: unknown, fallback: string) =>
+    (err as { data?: { message?: string } })?.data?.message ?? fallback;
+
+  const handleArchive = async () => {
+    try {
+      await archiveProject(projectId!).unwrap();
+      navigate('/dashboard');
+    } catch {
+      // shown through archiveError
+    }
+  };
 
   return (
-    <div>
-      <PageHeader
-        title="Members"
-        breadcrumbs={[{ label: 'Projects', to: '/projects' }, { label: 'Members' }]}
-      />
+    <div className="mb">
+      <nav className="mb-crumb" aria-label="Breadcrumb">
+        <Link to="/dashboard">Home</Link> / {project && <><Link to={`/projects/${projectId}/board`}>{project.name}</Link> / </>}Members
+      </nav>
 
-      <div style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', maxWidth: 720 }}>
-        {isProjectsError && (
-          <ErrorBanner message="Failed to load project details (you may not have access to this project)." />
+      <header className="mb-head">
+        <div>
+          <h1>Members</h1>
+          <p className="mb-muted">{all.length} {all.length === 1 ? 'person' : 'people'} on {project?.name ?? 'this project'}</p>
+        </div>
+        <div className="mb-tools">
+          <input type="search" aria-label="Search members" placeholder="Search people"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+          {isLead && (
+            <button type="button" className="mb-btn main" onClick={() => setInviting(true)}>+ Add member</button>
+          )}
+        {isLead && project && (
+          <Menu label="Project options" className="mb-btn" right
+            items={[
+              { key: 'edit', content: 'Edit project details', onSelect: () => setIsEditingProject(true) },
+              { key: 'archive', content: <span style={{ color: '#a3233f' }}>Archive project…</span>, onSelect: () => setConfirmArchive(true) },
+            ]}>
+            ⋯
+          </Menu>
         )}
+        </div>
+      </header>
 
-        {project && (
-          <Card padding="lg">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
-              <h3 style={{ fontSize: 'var(--text-lg)' }}>Project details</h3>
-              {!permissionsReady && <InlinePlaceholder width={60} />}
-              {permissionsReady && isLead && !isEditingProject && (
-                <Button variant="secondary" size="sm" onClick={() => setIsEditingProject(true)}>
-                  Edit
-                </Button>
-              )}
-            </div>
+      {isProjectsError && <ErrorBanner message="Failed to load project details (you may not have access to this project)." />}
+      {isMembersError && <ErrorBanner message="Failed to load members (you may not have access to this project)." />}
+      {removeError && <ErrorBanner message={removeError} />}
+      {roleUpdateError && <ErrorBanner message={roleUpdateError} />}
 
-            {permissionsReady && isLead && isEditingProject ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                <Input
-                  label="Name"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  required
-                />
-                <Input
-                  label="Description"
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                />
-                {updateProjectError && (
-                  <ErrorBanner
-                    message={
-                      (updateProjectError as { data?: { message?: string } })?.data?.message ??
-                      'Could not update project — you may not have permission.'
-                    }
-                  />
-                )}
-                <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-                  <Button variant="primary" size="sm" onClick={handleSaveProject} loading={isSavingProject}>
-                    Save
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={handleCancelEdit} disabled={isSavingProject}>
-                    Cancel
-                  </Button>
+      <div className="mb-lanes">
+        {ROLES.map((r) => {
+          const people = shown.filter((m) => m.projectRole === r);
+          return (
+            <section key={r} className="mb-lane" data-role={r} aria-label={`${r}s`}>
+              <div className="mb-lanehead">
+                <h2>{r}s <span>{people.length}</span></h2>
+                <p>{ROLE_HELP[r]}</p>
+              </div>
+              {isMembersLoading && <div className="mb-skel" />}
+              {people.map((m, i) => (
+              <article key={m.id} className="mb-card" data-role={m.projectRole} style={{ animationDelay: `${i * 50}ms` }}>
+                <div className="mb-avatar"><Avatar name={m.user.name} size={36} /></div>
+                <div className="mb-who">
+                  <b>{m.user.name}{m.userId === currentUser?.id && ' (you)'}</b>
+                  <span className="mb-muted">{m.user.email}</span>
                 </div>
-              </div>
-            ) : (
-              <div>
-                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{project.name}</div>
-                {project.description && (
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', marginTop: 'var(--space-1)' }}>
-                    {project.description}
-                  </div>
-                )}
-              </div>
-            )}
-          </Card>
-        )}
-
-        {!permissionsReady && !project && !isProjectsError && (
-          <Card padding="lg">
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>Loading project details...</p>
-          </Card>
-        )}
-
-        {permissionsReady && isLead && (
-          <Card padding="lg">
-            <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-4)' }}>Add a member</h3>
-            <form onSubmit={handleSearch} style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end' }}>
-              <div style={{ flex: 1 }}>
-                <Input
-                  label="Search by email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="teammate@example.com"
-                  required
-                />
-              </div>
-              <Button type="submit" variant="secondary" loading={isSearching}>
-                Search
-              </Button>
-            </form>
-
-            {searchError && (
-              <div style={{ marginTop: 'var(--space-3)' }}>
-                <ErrorBanner message="No user found with that email." />
-              </div>
-            )}
-
-            {foundUser && (
-              <div
-                style={{
-                  marginTop: 'var(--space-4)',
-                  padding: 'var(--space-4)',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-surface-2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 'var(--space-3)',
-                }}
-              >
-                <Avatar name={foundUser.name} size={32} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{foundUser.name}</div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                    {foundUser.email}
-                  </div>
-                </div>
-                <Select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as typeof role)}
-                  style={{ width: 120 }}
-                >
-                  <option value="lead">Lead</option>
-                  <option value="member">Member</option>
-                  <option value="viewer">Viewer</option>
-                </Select>
-                <Button variant="primary" size="sm" onClick={handleAdd} loading={isAdding}>
-                  Add
-                </Button>
-              </div>
-            )}
-
-            {addError && (
-              <div style={{ marginTop: 'var(--space-3)' }}>
-                <ErrorBanner message="Could not add member — they may already be in this project." />
-              </div>
-            )}
-          </Card>
-        )}
-
-        <Card padding="lg">
-          <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-4)' }}>
-            Project members
-          </h3>
-
-          {removeError && (
-            <div style={{ marginBottom: 'var(--space-3)' }}>
-              <ErrorBanner message={removeError} />
-            </div>
-          )}
-          {roleUpdateError && (
-            <div style={{ marginBottom: 'var(--space-3)' }}>
-              <ErrorBanner message={roleUpdateError} />
-            </div>
-          )}
-
-          {isMembersLoading && (
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>Loading members...</p>
-          )}
-          {isMembersError && <ErrorBanner message="Failed to load members (you may not have access to this project)." />}
-          {members && members.length === 0 && (
-            <EmptyState title="No members yet" description="Search for a teammate above to add them." />
-          )}
-
-          {members && members.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {members.map((m) => (
-                <div
-                  key={m.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 'var(--space-3)',
-                    padding: 'var(--space-3) 0',
-                    borderBottom: '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <Avatar name={m.user.name} size={30} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{m.user.name}</div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                      {m.user.email}
-                    </div>
-                  </div>
-
-                  {!permissionsReady ? (
-                    <span style={{ width: 120, display: 'inline-flex' }}>
-                      <InlinePlaceholder width={80} />
-                    </span>
-                  ) : isLead ? (
-                    <Select
-                      value={m.projectRole}
-                      onChange={(e) => handleRoleChange(m.userId, e.target.value)}
+                <div className="mb-foot">
+                  {isLead ? (
+                    <RolePicker label={`Role for ${m.user.name}`} value={m.projectRole}
                       disabled={isUpdatingRole && updatingRoleUserId === m.userId}
-                      style={{ width: 120 }}
-                    >
-                      <option value="lead">Lead</option>
-                      <option value="member">Member</option>
-                      <option value="viewer">Viewer</option>
-                    </Select>
+                      onChange={(r) => handleRoleChange(m.userId, r)} />
                   ) : (
-                    <span style={{ width: 120, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
-                      {m.projectRole}
-                    </span>
+                    <span className="mb-pill" style={{ cursor: 'default' }}>{m.projectRole}</span>
                   )}
-
-                  {permissionsReady && isLead && (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => handleRemove(m.userId)}
-                      disabled={isRemoving && removingUserId === m.userId}
-                    >
-                      {isRemoving && removingUserId === m.userId ? 'Removing...' : 'Remove'}
-                    </Button>
+                  {isLead && (
+                    <button type="button" className="mb-link" disabled={isRemoving && removingUserId === m.userId}
+                      onClick={() => setRemoving({ userId: m.userId, name: m.user.name })}>
+                      {isRemoving && removingUserId === m.userId ? 'Removing…' : 'Remove'}
+                    </button>
                   )}
                 </div>
+              </article>
               ))}
-            </div>
-          )}
-        </Card>
-
-        {isLead && (
-          <Card padding="lg">
-            <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-2)' }}>
-              Archive project
-            </h3>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginBottom: 'var(--space-4)' }}>
-              The project becomes read-only and leaves your project list. The app has no way to undo this yet.
-            </p>
-            {archiveError && <ErrorBanner message="Could not archive the project. Try again." />}
-            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-              <Button
-                variant="danger"
-                loading={isArchiving}
-                onClick={async () => {
-                  if (!confirmArchive) return setConfirmArchive(true);
-                  try {
-                    await archiveProject(projectId!).unwrap();
-                    navigate('/projects');
-                  } catch {
-                    // shown through archiveError
-                  }
-                }}
-              >
-                {confirmArchive ? 'Confirm archive' : 'Archive project'}
-              </Button>
-              {confirmArchive && (
-                <Button variant="secondary" onClick={() => setConfirmArchive(false)}>
-                  Cancel
-                </Button>
+              {members && people.length === 0 && (
+                <p className="mb-empty">{query ? 'No match here.' : `No ${r}s yet.`}</p>
               )}
-            </div>
-          </Card>
-        )}
-
-        <Link to="/projects" style={{ fontSize: 'var(--text-sm)' }}>
-          ← Back to projects
-        </Link>
+            </section>
+          );
+        })}
       </div>
+
+      {inviting && (
+        <Dialog onClose={() => { setInviting(false); setEmail(''); }}>
+          <div className="mb-form">
+            <h2>Add a member</h2>
+            <p className="mb-muted">Find a teammate by their account email.</p>
+            <form className="mb-form" onSubmit={handleSearch}>
+              <input type="email" required aria-label="Teammate email" placeholder="teammate@example.com"
+                value={email} onChange={(e) => setEmail(e.target.value)} />
+              <button type="submit" className="mb-btn main" disabled={isSearching}>
+                {isSearching ? 'Searching…' : 'Find teammate'}
+              </button>
+            </form>
+            {searchError && <ErrorBanner message="No user found with that email." />}
+            {foundUser && email && (
+              <div className="mb-found">
+                <b>{foundUser.name}</b>
+                <span className="mb-muted">{foundUser.email}</span>
+                <div className="mb-foot">
+                  <RolePicker label="Role for new member" value={role} onChange={setRole} />
+                  <button type="button" className="mb-btn main" onClick={handleAdd} disabled={isAdding}>
+                    {isAdding ? 'Adding…' : 'Add'}
+                  </button>
+                </div>
+              </div>
+            )}
+            {addError && <ErrorBanner message="Could not add member — they may already be in this project." />}
+            <div className="mb-actions">
+              <button type="button" className="mb-btn" onClick={() => { setInviting(false); setEmail(''); }}>Close</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {isEditingProject && (
+        <Dialog onClose={handleCancelEdit}>
+          <form className="mb-form" onSubmit={(e) => { e.preventDefault(); handleSaveProject(); }}>
+            <h2>Edit project details</h2>
+            <label>Name<input required value={editName} onChange={(e) => setEditName(e.target.value)} /></label>
+            <label>Description<input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} /></label>
+            {updateProjectError && <ErrorBanner message={message(updateProjectError, 'Could not update project.')} />}
+            <div className="mb-actions">
+              <button type="button" className="mb-btn" onClick={handleCancelEdit}>Cancel</button>
+              <button type="submit" className="mb-btn main" disabled={isSavingProject}>{isSavingProject ? 'Saving…' : 'Save'}</button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
+      {confirmArchive && (
+        <Dialog onClose={() => setConfirmArchive(false)}>
+          <div className="mb-form">
+            <h2>Archive {project?.name}?</h2>
+            <p className="mb-muted">The project becomes read-only and leaves your project list. The app has no way to undo this yet.</p>
+            {archiveError && <ErrorBanner message="Could not archive the project. Try again." />}
+            <div className="mb-actions">
+              <button type="button" className="mb-btn" autoFocus onClick={() => setConfirmArchive(false)}>Cancel</button>
+              <button type="button" className="mb-btn danger" disabled={isArchiving} onClick={handleArchive}>Archive project</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {removing && (
+        <Dialog onClose={() => setRemoving(null)}>
+          <div className="mb-form">
+            <h2>Remove {removing.name}?</h2>
+            <p className="mb-muted">They will lose access to this project.</p>
+            <div className="mb-actions">
+              <button type="button" className="mb-btn" autoFocus onClick={() => setRemoving(null)}>Cancel</button>
+              <button type="button" className="mb-btn danger"
+                onClick={() => { handleRemove(removing.userId); setRemoving(null); }}>Remove</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

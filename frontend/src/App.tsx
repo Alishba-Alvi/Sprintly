@@ -4,7 +4,6 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import { LandingPage } from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
-import ProjectsPage from './pages/ProjectsPage';
 import DashboardPage from './pages/Overview';
 import MembersPage from './pages/MembersPage';
 import IssuesPage from './pages/IssuesPage';
@@ -28,6 +27,11 @@ function IssueScreen() {
   // The issue list uses this for both its routes, so opening an issue keeps its filters.
   const list = !issueId || from === 'issues';
   return <>{list ? <IssuesPage /> : from === 'backlog' ? <BacklogPage /> : <BoardPage />}{issueId && <IssueDetailPage />}</>;
+}
+
+// The old projects list now lives on Home; keep any query such as ?new=project.
+function ToHome() {
+  return <Navigate to={{ pathname: '/dashboard', search: useLocation().search }} replace />;
 }
 
 function App() {
@@ -86,8 +90,8 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/projects/new" element={<Navigate to="/projects?new=project" replace />} />
+            <Route path="/projects" element={<ToHome />} />
+            <Route path="/projects/new" element={<Navigate to="/dashboard?new=project" replace />} />
             <Route path="/projects/:projectId/members" element={<MembersPage />} />
             <Route path="/projects/:projectId/issues" element={<IssueScreen />} />
             <Route path="/projects/:projectId/issues/new" element={<CreateIssuePage />} />

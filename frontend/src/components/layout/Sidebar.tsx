@@ -108,7 +108,7 @@ export function Sidebar() {
 
         <div className="nv-head">
           <span className="nv-text">Projects</span>
-          <Link to="/projects" className="nv-all nv-text">View all</Link>
+          <Link to="/dashboard" className="nv-all nv-text">View all</Link>
           <Link to={{ search: '?new=project' }} className="nv-add" title="New project" aria-label="New project">
             <Plus size={14} weight="bold" />
           </Link>
