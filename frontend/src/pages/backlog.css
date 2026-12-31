@@ -149,3 +149,22 @@
 .bl .bl-new svg, .bl .bl-create svg { transition: rotate .25s; }
 .bl .bl-new:hover svg, .bl .bl-create:hover svg { rotate: 90deg; }
 .bl .bl-face:hover { scale: 1.08; }
+
+/* Type scale matched to the other project screens: Inter, smaller titles, compact rows */
+.bl { padding-top: 24px; font-size: 13px; }
+.bl h1 { font: 600 22px/1.3 var(--font-sans, Inter, sans-serif); letter-spacing: -.015em; }
+.bl h2, .bl-dialog h2 { font: 600 15px/1.35 var(--font-sans, Inter, sans-serif); letter-spacing: -.005em; }
+.bl-head { margin-bottom: 18px; }
+.bl-head p { margin-top: 2px; font-size: 13px; }
+.bl-btn { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+.bl .bl-btn.wide { min-height: 40px; }
+.bl-row { min-height: 56px; padding-top: 8px; padding-bottom: 8px; border-radius: 14px; }
+.bl-type { width: 32px; height: 32px; border-radius: 10px; }
+.bl-main a, .bl-planned a { font-size: 13.5px; font-weight: 500; }
+.bl-key, .bl-status, .bl .bl-plan, .bl-count, .bl-left { font-size: 12px; }
+.bl-status { font-weight: 500; }
+.bl-who { width: 28px; height: 28px; font-size: 10.5px; }
+.bl .bl-create { min-height: 44px; font-weight: 500; }
+.bl-card { padding: 18px; border-radius: 18px; }
+.bl-ring-text strong { font: 600 30px/1.1 var(--font-sans, Inter, sans-serif); }
+.bl-ring-text span, .bl-goal > p { font-size: 12.5px; }
