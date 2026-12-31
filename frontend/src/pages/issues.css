@@ -119,3 +119,10 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 
 /* Hairlines instead of tinted fills */
 .iss-list, .iss-search, #root .iss .pm-btn { border: 1px solid var(--line); }
+
+/* The priority menu opens inwards, so it never widens the page */
+.iss .pm-list { right: 0; left: auto; transform-origin: top right; }
+
+/* Open issue: a flat warm-grey fill, no side bar or pink */
+.iss .iss-row[data-on] { background: #f1edea; box-shadow: none; }
+.iss .iss-row[data-on] > a { font-weight: 600; }
