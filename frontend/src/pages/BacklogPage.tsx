@@ -15,6 +15,7 @@ import {
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { BookmarkSimple, Bug, FileText, Lightning } from '@phosphor-icons/react';
 import './backlog.css';
 
 const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
@@ -117,6 +118,8 @@ function SprintCalendar({ start, weeks, onPick }: { start: string; weeks: number
   );
 }
 
+const TYPE_MARK = { task: FileText, bug: Bug, story: BookmarkSimple, epic: Lightning };
+
 export default function BacklogPage() {
   const { projectId = '' } = useParams();
   useDocumentTitle('Sprint planning');
@@ -211,17 +214,14 @@ export default function BacklogPage() {
   });
 
   const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-  const typeMark = (t: Issue['type']) => (
-    <span className="bl-type" data-type={t} title={TYPE_LABEL[t]} role="img" aria-label={TYPE_LABEL[t]}>
-      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-        <rect width="16" height="16" rx="3" />
-        {t === 'bug' ? <circle className="solid" cx="8" cy="8" r="3.5" />
-          : t === 'story' ? <path className="solid" d="M5 3.8h6v8.4L8 10l-3 2.200z" />
-          : t === 'epic' ? <path className="solid" d="M9.200 2.800 4.500 9h3l-.7 4.200L11.500 7h-3z" />
-          : <path d="m4.300 8.200 2.500 2.500 4.900-5.200" />}
-      </svg>
-    </span>
-  );
+  const typeMark = (t: Issue['type']) => {
+    const Icon = TYPE_MARK[t];
+    return (
+      <span className="bl-type" data-type={t} title={TYPE_LABEL[t]} role="img" aria-label={TYPE_LABEL[t]}>
+        <Icon size={18} weight="regular" aria-hidden="true" />
+      </span>
+    );
+  };
   const person = (issue: Issue) => {
     const owner = members.data?.find((m) => m.userId === issue.assigneeId)?.user.name;
     const face = <span className={owner ? 'bl-who' : 'bl-who none'} title={owner ?? 'Unassigned'}>{owner ? initials(owner) : <Plus size={14} />}</span>;

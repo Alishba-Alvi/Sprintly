@@ -90,7 +90,7 @@
 @keyframes bl-land { from { background: #fbe9bd; } }
 .bl .bl-create { border-top-color: #f0f0f2; }
 .bl .bl-create:hover { color: var(--wine); }
-.bl { min-height: 100vh; padding: 32px 40px 64px; font-size: 14px; }
+.bl { padding: 32px 40px 64px; font-size: 14px; }
 .bl h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
 .bl h2 { font-size: 16px; }
 .bl-head { margin-bottom: 24px; }
@@ -107,11 +107,5 @@
 .bl .bl-create { width: auto; border: 0; margin-top: 12px; padding: 0 2px; font-weight: 600; }
 @media (max-width: 1000px) { .bl { padding: 20px 16px 48px; } .bl-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .bl * { animation: none !important; } }
-.bl .bl-type { width: 18px; height: 18px; border-radius: 4px; background: none; }
-.bl-type rect { fill: #4bade8; }
-.bl-type[data-type='bug'] rect { fill: #e5493a; }
-.bl-type[data-type='story'] rect { fill: #63ba3c; }
-.bl-type[data-type='epic'] rect { fill: #904ee2; }
-.bl-type path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.bl-type circle.solid { fill: #fff; }
-.bl-type path.solid { fill: #fff; stroke: none; }
+.bl .bl-type { width: 20px; height: 20px; border-radius: 0; background: none; color: #8a857e; }
+.bl .bl-type[data-type='bug'] { color: #c9372c; }
