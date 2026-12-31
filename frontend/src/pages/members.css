@@ -132,3 +132,12 @@
 .mb-row > :nth-child(2) .mb-pill svg { margin-left: auto; }
 
 .mb-row.mb-th > :nth-child(2) { padding-left: 34px; }
+
+/* each role option uses its own colour */
+.mb-row .mb-menu button:nth-of-type(1) { --tint: #fbdcf0; }
+.mb-row .mb-menu button:nth-of-type(2) { --tint: #fbe6cc; }
+.mb-row .mb-menu button:nth-of-type(3) { --tint: #c9edf7; }
+
+.mb-row .mb-menu button + button { margin-top: 4px; }
+.mb-row .mb-menu button:hover { background: color-mix(in srgb, var(--tint), #fff 45%); }
+.mb-row .mb-menu button[aria-checked='true'] { background: var(--tint); }

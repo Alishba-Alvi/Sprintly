@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import './members.css';
+import './lockedRole.css';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../app/store';
@@ -27,9 +28,10 @@ const ROLE_HELP: Record<Role, string> = {
 };
 
 // A small popover menu: closes on outside click, Escape, or after a choice.
-function Menu({ label, className, right, disabled, children, items }: {
+function Menu({ label, className, right, disabled, children, items, note }: {
+  note?: string;
   label: string; className: string; right?: boolean; disabled?: boolean; children: ReactNode;
-  items: { key: string; content: ReactNode; checked?: boolean; onSelect: () => void }[];
+  items: { key: string; content: ReactNode; checked?: boolean; disabled?: boolean; onSelect: () => void }[];
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -53,9 +55,10 @@ function Menu({ label, className, right, disabled, children, items }: {
       </button>
       {open && (
         <div className={right ? 'mb-menu right' : 'mb-menu'} role="menu">
+          {note && <p className="mb-note">{note}</p>}
           {items.map((i) => (
             <button key={i.key} type="button" role={i.checked === undefined ? 'menuitem' : 'menuitemradio'}
-              aria-checked={i.checked} onClick={() => { setOpen(false); i.onSelect(); }}>
+              aria-checked={i.checked} disabled={i.disabled} onClick={() => { setOpen(false); i.onSelect(); }}>
               {i.content}
             </button>
           ))}
@@ -65,14 +68,15 @@ function Menu({ label, className, right, disabled, children, items }: {
   );
 }
 
-function RolePicker({ value, onChange, disabled, label }: {
-  value: Role; onChange: (r: Role) => void; disabled?: boolean; label: string;
+function RolePicker({ value, onChange, disabled, label, locked }: {
+  value: Role; onChange: (r: Role) => void; disabled?: boolean; label: string; locked?: boolean;
 }) {
   return (
     <div data-role={value}>
       <Menu label={label} className="mb-pill" disabled={disabled}
+        note={locked ? 'Add another Lead to change this role.' : undefined}
         items={ROLES.map((r) => ({
-          key: r, checked: r === value, onSelect: () => r !== value && onChange(r),
+          key: r, checked: r === value, disabled: locked && r !== value, onSelect: () => r !== value && onChange(r),
           content: <>{r}<small>{ROLE_HELP[r]}</small></>,
         }))}>
         {value}
@@ -148,7 +152,6 @@ function MembersPage() {
   const [role, setRole] = useState<'lead' | 'member' | 'viewer'>('member');
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [removingUserId, setRemovingUserId] = useState<string | null>(null);
-  const [roleUpdateError, setRoleUpdateError] = useState<string | null>(null);
   const [updatingRoleUserId, setUpdatingRoleUserId] = useState<string | null>(null);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -183,7 +186,6 @@ function MembersPage() {
   };
 
   const handleRoleChange = async (targetUserId: string, newRole: string) => {
-    setRoleUpdateError(null);
     setUpdatingRoleUserId(targetUserId);
     try {
       await updateRole({
@@ -191,9 +193,8 @@ function MembersPage() {
         userId: targetUserId,
         projectRole: newRole as 'lead' | 'member' | 'viewer',
       }).unwrap();
-    } catch (err) {
-      const fetchError = err as { data?: { message?: string } };
-      setRoleUpdateError(fetchError?.data?.message ?? 'Could not update role.');
+    } catch {
+      // the toast reports it
     } finally {
       setUpdatingRoleUserId(null);
     }
@@ -226,6 +227,8 @@ function MembersPage() {
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
 
   const all = members ?? [];
+  // a project must always keep one Lead
+  const onlyLead = all.filter((m) => m.projectRole === 'lead').length === 1;
   const shown = all
     .filter(
       (m) =>
@@ -274,7 +277,6 @@ function MembersPage() {
       {isProjectsError && <ErrorBanner message="Failed to load project details (you may not have access to this project)." />}
       {isMembersError && <ErrorBanner message="Failed to load members (you may not have access to this project)." />}
       {removeError && <ErrorBanner message={removeError} />}
-      {roleUpdateError && <ErrorBanner message={roleUpdateError} />}
 
       {all.length > 1 && (
         <div className="mb-tabs" role="group" aria-label="Filter by role">
@@ -309,13 +311,14 @@ function MembersPage() {
               {isLead ? (
                 <RolePicker label={`Role for ${m.user.name}`} value={m.projectRole}
                   disabled={isUpdatingRole && updatingRoleUserId === m.userId}
-                  onChange={(r) => handleRoleChange(m.userId, r)} />
+                  onChange={(r) => handleRoleChange(m.userId, r)}
+                  locked={onlyLead && m.projectRole === 'lead'} />
               ) : (
                 <span className="mb-pill" style={{ cursor: 'default' }}>{m.projectRole}</span>
               )}
             </div>
             <div role="cell">
-              {isLead && (
+              {isLead && !(onlyLead && m.projectRole === 'lead') && (
                 <button type="button" className="mb-link" disabled={isRemoving && removingUserId === m.userId}
                   onClick={() => setRemoving({ userId: m.userId, name: m.user.name })}>
                   {isRemoving && removingUserId === m.userId ? 'Removing…' : 'Remove'}

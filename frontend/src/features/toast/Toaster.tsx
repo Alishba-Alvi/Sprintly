@@ -1,46 +1,41 @@
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Check, TriangleAlert, X } from 'lucide-react';
 import type { RootState } from '../../app/store';
 import { removeToast, type Toast } from './toastSlice';
+import './toast.css';
 
 function ToastItem({ toast }: { toast: Toast }) {
   const dispatch = useDispatch();
-
-  useEffect(() => {
-    const timer = setTimeout(() => dispatch(removeToast(toast.id)), 4000);
-    return () => clearTimeout(timer);
-  }, [dispatch, toast.id]);
+  const [leaving, setLeaving] = useState(false);
+  const failed = toast.kind === 'error';
 
   return (
-    <button
-      type="button"
-      onClick={() => dispatch(removeToast(toast.id))}
-      style={{
-        padding: '12px 16px',
-        borderRadius: 6,
-        border: 0,
-        color: '#fff',
-        font: 'inherit',
-        textAlign: 'left',
-        cursor: 'pointer',
-        background: toast.kind === 'error' ? '#b42318' : '#067647',
+    <div
+      className={`ts ts-${toast.kind}${leaving ? ' ts-out' : ''}`}
+      role={failed ? 'alert' : 'status'}
+      onAnimationEnd={(e) => {
+        if (e.animationName === 'ts-leave') dispatch(removeToast(toast.id));
+        if (e.animationName === 'ts-time') setLeaving(true);
       }}
     >
-      {toast.message}
-    </button>
+      <i>{failed ? <TriangleAlert size={17} /> : <Check size={17} strokeWidth={3} />}</i>
+      <p>
+        <b>{toast.title ?? (failed ? "That didn't work" : 'Saved')}</b>
+        {toast.message && <span>{toast.message}</span>}
+      </p>
+      <button type="button" aria-label="Dismiss" onClick={() => setLeaving(true)}><X size={15} /></button>
+      {/* the bar is also the timer, so hovering pauses both */}
+      <u />
+    </div>
   );
 }
 
 export default function Toaster() {
   const toasts = useSelector((state: RootState) => state.toast);
   return (
-    <div
-      aria-live="polite"
-      style={{ position: 'fixed', right: 16, bottom: 16, display: 'grid', gap: 8, maxWidth: 'calc(100vw - 32px)', zIndex: 1000 }}
-    >
-      {toasts.map((toast) => (
-        <ToastItem key={toast.id} toast={toast} />
-      ))}
+    <div className="ts-stack">
+      {toasts.map((toast) => <ToastItem key={toast.id} toast={toast} />)}
     </div>
   );
 }
