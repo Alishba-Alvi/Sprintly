@@ -125,3 +125,9 @@
 .bl-row:hover .bl-key, .bl-row:focus-within .bl-key { opacity: 1; }
 .bl-meta { display: flex; flex-shrink: 0; gap: 14px; color: var(--muted); font-size: 12.5px; }
 .bl-row { min-height: 52px; }
+.bl-list { gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.bl-list:empty { display: none; }
+.bl-row { min-height: 50px; border: 0; border-radius: 0; }
+.bl-row + .bl-row { border-top: 1px solid var(--line); }
+.bl-row:hover { background: #faf9f7; }
+.bl-row .bl-main { align-items: center; gap: 8px; }

@@ -302,9 +302,9 @@ export default function BacklogPage() {
               {waiting.map((issue, n) => (
                 <li key={issue.id} className={landed === issue.id ? 'bl-row landed' : 'bl-row'} {...drag(issue)}>
                   <span className="bl-rank">{n + 1}</span>
-                  {issue.type === 'task' ? <span className="bl-type" aria-hidden="true" /> : typeMark(issue.type)}
                   <div className="bl-main">
                     <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'backlog' }} draggable={false}>{issue.title}</Link>
+                    {issue.type !== 'task' && typeMark(issue.type)}
                     <span className="bl-key">{issue.key}</span>
                   </div>
                   <div className="bl-meta">
