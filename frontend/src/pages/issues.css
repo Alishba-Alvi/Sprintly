@@ -126,3 +126,19 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 /* Open issue: a flat warm-grey fill, no side bar or pink */
 .iss .iss-row[data-on] { background: #f1edea; box-shadow: none; }
 .iss .iss-row[data-on] > a { font-weight: 600; }
+
+/* The group heading already shows the status, so the row's button appears only when needed */
+@media (hover: hover) {
+  .iss .iss-row .iss-step { opacity: 0; }
+  .iss .iss-row:is(:hover, :focus-within) .iss-step { opacity: 1; }
+}
+
+/* Right side: priority chips with a dot, solid faces, a clearer bug tag */
+.iss .iss-row .iss-prio { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 84px; height: 24px; border-radius: 99px; font-weight: 600; background: var(--priority-medium-dim); color: var(--priority-medium); }
+.iss .iss-row .iss-prio::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.iss .iss-row .iss-prio[data-p='low'] { background: var(--priority-low-dim); color: var(--priority-low); }
+.iss .iss-row .iss-prio[data-p='high'] { background: var(--priority-high-dim); color: var(--priority-high); }
+.iss .iss-row .iss-prio[data-p='critical'] { background: var(--priority-critical-dim); color: var(--priority-critical); }
+.iss .iss-row .iss-face { background: var(--accent); color: #fff; }
+.iss .iss-row .iss-type[data-t='bug'] { background: var(--type-bug); color: #fff; font-weight: 600; }
+@media (max-width: 700px) { .iss .iss-row .iss-prio { display: none; } }
