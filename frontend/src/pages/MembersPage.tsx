@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import './members.css';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../app/store';
 import {
@@ -248,14 +248,11 @@ function MembersPage() {
 
   return (
     <div className="mb">
-      <nav className="mb-crumb" aria-label="Breadcrumb">
-        <Link to="/dashboard">Home</Link> / {project && <><Link to={`/projects/${projectId}/board`}>{project.name}</Link> / </>}Members
-      </nav>
 
       <header className="mb-head">
         <div>
           <h1>Members</h1>
-          <p className="mb-muted">{all.length} {all.length === 1 ? 'person' : 'people'} on {project?.name ?? 'this project'}</p>
+          <p className="mb-muted">Manage who works on {project?.name ?? 'this project'}</p>
         </div>
         <div className="mb-tools">
           <input type="search" aria-label="Search members" placeholder="Search people"
@@ -281,8 +278,9 @@ function MembersPage() {
       {roleUpdateError && <ErrorBanner message={roleUpdateError} />}
 
       <div className="mb-tabs" role="group" aria-label="Filter by role">
+        <i className="mb-slide" aria-hidden="true" style={{ translate: `${[null, ...ROLES].indexOf(filter) * 100}% 0` }} />
         {[null, ...ROLES].map((r) => (
-          <button key={r ?? 'all'} type="button" aria-pressed={filter === r} onClick={() => setFilter(r)}>
+          <button key={r ?? 'all'} type="button" data-role={r ?? undefined} aria-pressed={filter === r} onClick={() => setFilter(r)}>
             {r ? `${r}s` : 'All'}
             <span>{r ? all.filter((m) => m.projectRole === r).length : all.length}</span>
           </button>
