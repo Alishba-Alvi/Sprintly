@@ -132,38 +132,30 @@ function SprintCalendar({ start, weeks, onPick }: { start: string; weeks: number
   );
 }
 
-// One arc for each issue, so every finished task lights up a piece of the ring.
+// A fine dial that fills tick by tick. When the sprint is finished, the centre turns into a wine seal.
+const TICKS = 60;
 function SprintRing({ done, total }: { done: number; total: number }) {
   const full = total > 0 && done === total;
-  // Past 24 issues the pieces get too small, so the ring becomes one smooth arc.
-  const pieces = total > 1 && total <= 24 ? total : 1;
-  const size = 100 / pieces;
-  const gap = pieces > 1 ? Math.min(5, size * 0.45) : 0;
   const share = total ? done / total : 0;
-  const arc = (from: number, length: number) => ({ strokeDasharray: `${length} ${100 - length}`, strokeDashoffset: -from });
+  const lit = Math.round(share * TICKS);
   const toGo = total - done;
   return (
     <div className="bl-goal" data-full={full || undefined}>
       <div className="bl-ring" role="img" aria-label={`${done} of ${total} issues done`}>
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <g transform="rotate(-90 60 60)">
-            {Array.from({ length: pieces }, (_, n) => (
-              <circle key={n} className="track" cx="60" cy="60" r="50" pathLength="100" style={arc(n * size + gap / 2, size - gap)} />
-            ))}
-            {pieces > 1
-              ? Array.from({ length: done }, (_, n) => (
-                <circle key={n} className="fill" cx="60" cy="60" r="50" pathLength="100" style={{ ...arc(n * size + gap / 2, size - gap), animationDelay: `${n * 70}ms` }} />
-              ))
-              : share > 0 && <circle className="fill" cx="60" cy="60" r="50" pathLength="100" style={arc(0, share * 100)} />}
-          </g>
+        <svg viewBox="0 0 160 160" aria-hidden="true">
+          {Array.from({ length: TICKS }, (_, n) => (
+            <line key={n} x1="80" y1="6" x2="80" y2="19" transform={`rotate(${n * (360 / TICKS)} 80 80)`}
+              className={n < lit ? 'on' : undefined} style={n < lit ? { animationDelay: `${n * 12}ms` } : undefined} />
+          ))}
         </svg>
-        <div className="bl-ring-text" aria-hidden="true">
-          {full ? <Check size={46} strokeWidth={2.4} /> : <strong>{Math.round(share * 100)}%</strong>}
-          <span>{done} of {total} done</span>
+        <div className="bl-ring-core" aria-hidden="true">
+          {full
+            ? <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
+            : <><strong>{Math.round(share * 100)}<small>%</small></strong><span>complete</span></>}
         </div>
-        {full && <div className="bl-burst" aria-hidden="true">{Array.from({ length: 12 }, (_, n) => <i key={n} style={{ rotate: `${n * 30}deg` }} />)}</div>}
       </div>
-      <p>{!total ? 'Add issues to start filling the ring' : full ? 'Ring closed. Ready to complete.' : toGo === 1 ? 'Just 1 more to close the ring' : `${toGo} more to close the ring`}</p>
+      <p><strong>{!total ? 'No issues yet' : full ? 'Sprint complete' : `${done} of ${total} done`}</strong>
+        {!total ? 'Add issues to start the dial' : full ? total === 1 ? 'Your issue is done' : `All ${total} issues are done` : `${toGo} more to finish the sprint`}</p>
     </div>
   );
 }
