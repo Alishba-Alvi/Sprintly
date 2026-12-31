@@ -1,0 +1,11 @@
+.sn { position: sticky; top: 0; display: flex; flex-direction: column; flex-shrink: 0; gap: 10px; box-sizing: border-box; width: 216px; height: 100vh; padding: 18px 10px; background: #f7f6f3; color: #37352f; font: 14px/1.4 Inter, system-ui, sans-serif; }
+.sn-brand { padding: 0 10px; color: inherit; font-size: 16px; font-weight: 700; text-decoration: none; }
+.sn select { width: 100%; padding: 6px; border: 1px solid #e3e1dc; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+.sn nav { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; }
+.sn nav > a, .sn nav > button, .sn-out { flex-shrink: 0; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: #5f5c57; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.sn nav > a:hover, .sn nav > button:hover, .sn-out:hover { background: #efede9; }
+.sn nav > a.active { background: #ebeae6; color: #2b2927; font-weight: 600; }
+.sn-tasks { display: grid; gap: 4px; padding: 2px 10px 6px 20px; font-size: 13px; }
+.sn-tasks a { overflow: hidden; color: inherit; white-space: nowrap; text-overflow: ellipsis; text-decoration: none; }
+.sn-tasks p { margin: 0; color: #77736f; }
+@media (max-width: 720px) { .sn { width: 132px; } }

@@ -196,7 +196,9 @@ export default function BacklogPage() {
   };
 
   const zone = (to: string | null) => ({
-    'data-over': (dragged && over === (to ?? '')) || undefined,
+    // Light up only places the dragged issue can actually move to.
+    'data-over': (dragged && over === (to ?? '') && (dragged.sprintId ?? null) !== to) || undefined,
+    'data-hint': to ? 'Drop to add to sprint' : 'Drop to move to backlog',
     onDragOver: (e: React.DragEvent) => {
       if (!dragged) return;
       e.preventDefault();
@@ -237,7 +239,22 @@ export default function BacklogPage() {
 
   const drag = (issue: Issue) => ({
     draggable: canWrite && !busy,
-    onDragStart: (e: React.DragEvent) => { e.dataTransfer.setData('text/plain', issue.key); setDragged(issue); },
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.setData('text/plain', issue.key);
+      e.dataTransfer.effectAllowed = 'move';
+      // Carry a solid, lifted copy of the row instead of the browser's faint preview.
+      const row = e.currentTarget as HTMLElement;
+      const box = row.getBoundingClientRect();
+      const ghost = row.cloneNode(true) as HTMLElement;
+      ghost.classList.add('bl-ghost');
+      ghost.style.viewTransitionName = 'none';
+      ghost.style.width = `${box.width}px`;
+      row.parentElement!.appendChild(ghost);
+      e.dataTransfer.setDragImage(ghost, e.clientX - box.left, e.clientY - box.top);
+      setTimeout(() => ghost.remove());
+      setDragged(issue);
+    },
+    'data-lifted': dragged?.id === issue.id || undefined,
     onDragEnd: () => { setDragged(null); setOver(null); },
     style: { viewTransitionName: `backlog-${issue.id}` } as React.CSSProperties,
   });

@@ -37,7 +37,9 @@
 .bl aside { display: grid; gap: 16px; }
 .bl-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
 .bl-card.upcoming { border-color: var(--soft); background: var(--soft); }
-.bl [data-over] { outline: 2px dashed var(--wine); outline-offset: 4px; }
+.bl [data-hint] { position: relative; border-radius: 12px; transition: box-shadow .18s, background-color .18s; }
+.bl [data-over] { background: #fbf6f7; box-shadow: 0 0 0 1.5px var(--wine), 0 12px 28px rgb(58 14 28 / .12); }
+.bl [data-over]::after { content: attr(data-hint); position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: var(--wine); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 2; }
 .bl-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .bl-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .bl .bl-pick button { padding: 2px 10px; border: 1px solid #ddd8d2; border-radius: 99px; background: #fff; font-size: 14px; }
@@ -131,3 +133,15 @@
 .bl-row + .bl-row { border-top: 1px solid var(--line); }
 .bl-row:hover { background: #faf9f7; }
 .bl-row .bl-main { align-items: center; gap: 8px; }
+
+.bl .bl-drop { border: 0; background: #fff; }
+
+/* Draggable rows: grip, solid lifted copy, empty slot left behind */
+.bl [draggable='true'] { position: relative; user-select: none; cursor: grab; }
+.bl [draggable='true']:active { cursor: grabbing; }
+.bl [draggable='true']::before { content: '⠿'; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; opacity: .35; }
+.bl [draggable='true']:hover::before { opacity: 1; }
+.bl .bl-planned li[draggable='true'] { padding-left: 22px; }
+.bl .bl-ghost { position: fixed; top: -1000px; left: 0; list-style: none; border: 1.5px solid var(--wine); border-radius: 10px; background: #fff; }
+.bl [data-lifted]:not(.bl-ghost) { background: var(--soft); }
+.bl [data-lifted]:not(.bl-ghost) > * { opacity: 0; }
