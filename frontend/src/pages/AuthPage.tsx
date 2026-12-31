@@ -8,9 +8,8 @@ import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Button } from '../components/ui/Button';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Logo } from '../components/Logo';
-import acceptTasksIllustration from '../assets/illustrations/accept-tasks.svg';
-import coworkingIllustration from '../assets/illustrations/coworking.svg';
 import './appLook.css';
+import { AuthPanel } from '../components/AuthPanel';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
@@ -65,22 +64,6 @@ function BrandMark() {
       <span className="authL-brand-name">
         sprint<span className="authL-brand-accent">ly</span>
       </span>
-    </div>
-  );
-}
-
-function IllustrationPanel({ src }: { src: string }) {
-  return (
-    <div className="authL-illu-panel">
-      <div className="authL-illu-halo" aria-hidden="true">
-        <span className="authL-ring" />
-        <span className="authL-dot-accent" />
-      </div>
-      <div className="authL-illu-parallax">
-        <div className="authL-illu-inner">
-          <img src={src} alt="" />
-        </div>
-      </div>
     </div>
   );
 }
@@ -325,7 +308,7 @@ export default function AuthPage() {
           </div>
         </div>
 
-        <IllustrationPanel src={mode === 'login' ? acceptTasksIllustration : coworkingIllustration} />
+        <AuthPanel />
       </div>
     </div>
   );
