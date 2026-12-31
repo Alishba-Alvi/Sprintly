@@ -16,11 +16,6 @@
 .iss-search button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-secondary); cursor: pointer; }
 .iss-search button:hover { background: #f4f2f5; }
 #root .iss .pm-btn { justify-content: space-between; width: 148px; height: 36px; border: 1px solid var(--border-subtle); border-radius: 10px; font-weight: 500; }
-.iss-new { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; background: var(--accent); color: #fff; font: 600 13px var(--font-sans); white-space: nowrap; transition: background 0.15s, scale 0.15s; }
-.iss-new:hover { background: #661d2e; color: #fff; text-decoration: none; }
-.iss-new:active { scale: 0.97; }
-.iss-new svg { transition: rotate 0.25s; }
-.iss-new:hover svg { rotate: 90deg; }
 
 .iss-list { animation: iss-fade 0.18s ease-out; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 12px; background: #fff; }
 .iss-group { --tone: #d9527d; }
@@ -107,8 +102,8 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 .iss-type, .iss-type[data-t='bug'] { border: 0; }
 .iss-type[data-t='bug'] { background: #fbecef; }
 
-/* Low glare: a soft sage surface from the mint canvas instead of pure white */
-.iss { --panel: #e4edea; --lift: #f2f7f5; --line: #d3dfdb; }
+/* White list on a warm ivory canvas, held by a hairline */
+.iss { --panel: #ffffff; --lift: #f8f5f3; --line: #ebe6e2; }
 .iss-list, .iss-none, .iss-search, #root .iss .pm-btn { background: var(--panel); }
 .iss-row { background: transparent; }
 .iss-row:hover { background: var(--lift); }
@@ -116,8 +111,11 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 .iss-group h2 button { border-bottom-color: var(--line); }
 .iss-group > p { border: 0; background: transparent; box-shadow: none; }
 .iss-group ul { border: 0; background: transparent; box-shadow: none; }
-.iss-key, .iss-prio { color: #56605d; }
+.iss-key, .iss-prio { color: #6b6462; }
 .iss-prio[data-p='high'], .iss-prio[data-p='critical'] { color: #a03d0b; }
 .iss-tabs button:hover { background: var(--panel); }
 .iss-tabs button[aria-pressed='true'] { background: #ecdde1; }
 .iss-search kbd { background: var(--lift); }
+
+/* Hairlines instead of tinted fills */
+.iss-list, .iss-search, #root .iss .pm-btn { border: 1px solid var(--line); }

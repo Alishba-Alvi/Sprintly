@@ -28,5 +28,11 @@ html:root {
 #root .sb .sb-ring { background: conic-gradient(var(--status-done) var(--p), #dcdce0 0); }
 #root .sb .sb-ring i { background: #f7f7f8; color: var(--text-primary); }
 /* mint canvas and sidebar, as before */
-html:root { --bg-canvas: #eff6f4; }
-#root .sb { background: #eff6f4; border: 0; }
+html:root { --bg-canvas: #faf8f6; }
+#root .sb { background: #faf8f6; border: 0; }
+
+/* Text fields: a slightly darker hairline on focus, no glow. Kept !important to beat the page styles. */
+#root :is(.iss-search, .bl-search, .bd-search, .cv-box, .is-editor):focus-within,
+#root .is textarea:not(.is-editor textarea):focus { border-color: #8c817b !important; box-shadow: none !important; outline: 0 !important; }
+#root .iss-search:focus-within { color: var(--text-secondary); }
+#root .iss-search input { caret-color: var(--text-primary); }

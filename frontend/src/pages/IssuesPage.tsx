@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronDown, Plus, Search, SearchX, UserPlus, X } from 'lucide-react';
+import { ChevronDown, Search, SearchX, UserPlus, X } from 'lucide-react';
 import { api, useGetBoardQuery, useGetProjectMembersQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
 import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
@@ -172,9 +172,6 @@ function IssuesPage() {
           <PriorityMenu value={prio} onChange={setPrio}
             counts={all.reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1 }), { '': all.length })} />
         </div>
-        {canCreate && (
-          <Link to={`/projects/${projectId}/issues/new`} className="iss-new"><Plus size={15} strokeWidth={2.4} />New issue</Link>
-        )}
       </header>
 
       <div className="iss-body">

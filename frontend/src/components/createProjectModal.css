@@ -37,7 +37,7 @@
 @keyframes cpm-in { from { opacity: 0; scale: 0.96; translate: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .cpm, .cpm * { animation: none !important; transition: none !important; } }
 /* The board and home surfaces: mint canvas, white tiles, pastel lanes */
-.cpm { background: #f0f6f4; box-shadow: 0 24px 60px -12px rgba(38, 60, 54, 0.3), 0 0 0 1px #e2ebe8; }
+.cpm { background: #faf8f6; box-shadow: 0 24px 60px -12px rgba(38, 60, 54, 0.3), 0 0 0 1px #ebe6e2; }
 .cpm::backdrop { background: rgba(240, 246, 244, 0.78); backdrop-filter: blur(2px); }
 /* Icon drawn like the sidebar's: outline glyph on a soft tile */
 .cpm-field input, .cpm-field textarea { border-color: transparent; border-radius: 12px; }
@@ -48,7 +48,7 @@
 .cpm-foot button { border-radius: 99px; }
 .cpm-cancel:hover { background: #fff; }
 /* The feel of home and board: a mint canvas, white surfaces, soft rounded shapes */
-.cpm { background: #f0f6f4; border-radius: 22px; box-shadow: 0 20px 50px rgba(30, 45, 40, 0.18); }
+.cpm { background: #faf8f6; border-radius: 22px; box-shadow: 0 20px 50px rgba(30, 45, 40, 0.18); }
 .cpm::backdrop { background: rgba(214, 228, 224, 0.62); backdrop-filter: blur(5px); }
 .cpm-head { display: flex; align-items: center; gap: 12px; padding-right: 36px; }
 .cpm-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--tone), #fff 86%); color: var(--tone); transition: background 0.25s, color 0.25s; }
