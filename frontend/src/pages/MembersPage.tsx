@@ -222,7 +222,6 @@ function MembersPage() {
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Role | null>(null);
-  const [asc, setAsc] = useState(true);
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
 
@@ -233,7 +232,7 @@ function MembersPage() {
         (!filter || m.projectRole === filter) &&
         `${m.user.name} ${m.user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
     )
-    .sort((x, y) => (asc ? 1 : -1) * x.user.name.localeCompare(y.user.name));
+    .sort((x, y) => x.user.name.localeCompare(y.user.name));
   const message = (err: unknown, fallback: string) =>
     (err as { data?: { message?: string } })?.data?.message ?? fallback;
 
@@ -290,9 +289,7 @@ function MembersPage() {
       <div className="mb-split">
       <div className="mb-table" role="table" aria-label="Project members">
         <div className="mb-row mb-th" role="row">
-          <button type="button" role="columnheader" aria-sort={asc ? 'ascending' : 'descending'} onClick={() => setAsc((v) => !v)}>
-            Name {asc ? '↑' : '↓'}
-          </button>
+          <span role="columnheader">Name</span>
           <span role="columnheader">Role</span>
           <span role="columnheader" aria-label="Actions" />
         </div>
@@ -329,7 +326,14 @@ function MembersPage() {
           <p className="mb-empty">{query ? 'No one matches that search.' : 'No one has this role yet.'}</p>
         )}
         {isLead && (
-          <button type="button" className="mb-addrow" onClick={() => setInviting(true)}>+ Add a teammate</button>
+          <button type="button" className="mb-addrow" onClick={() => setInviting(true)}>
+            <i aria-hidden="true">+</i>
+            <span>
+              <b>{all.length === 1 ? 'It’s just you so far' : 'Someone missing?'}</b>
+              <small>Add a teammate and start sharing the work.</small>
+            </span>
+            <em>Add teammate <span aria-hidden="true">→</span></em>
+          </button>
         )}
       </div>
 

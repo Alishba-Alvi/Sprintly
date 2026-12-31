@@ -117,3 +117,15 @@
 .mb-tabs button[data-role]::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--tone); transition: scale 0.2s; }
 .mb-tabs button[data-role]:hover::before { scale: 1.35; }
 .mb-tabs span { margin: 0; padding: 0; background: none; color: var(--text-tertiary); font-weight: 500; font-size: 12px; }
+
+.mb-row[data-role], .mb-person > div:first-child { box-shadow: none; }
+.mb-addrow, .mb-addrow:hover { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; width: calc(100% - 20px); margin: 10px; padding: 14px; border: 1.5px dashed #d9aab6; border-radius: 12px; background: #fdf5f7; color: var(--text-primary); transition: border-color 0.2s, background 0.2s; }
+.mb-addrow:hover { border-color: #7c2438; background: #fbeef1; }
+.mb-addrow i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #fff; color: #7c2438; font: 500 22px var(--font-sans); transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.mb-addrow:hover i { rotate: 90deg; }
+.mb-addrow > span { flex: 1; min-width: 180px; }
+.mb-addrow b { display: block; font-size: 14px; }
+.mb-addrow small { font-size: 12.5px; font-weight: 400; color: var(--text-secondary); }
+.mb-addrow em { padding: 10px 16px; border-radius: 10px; background: #7c2438; color: #fff; font-style: normal; }
+.mb-addrow em span { display: inline-block; transition: translate 0.2s; }
+.mb-addrow:hover em span { translate: 4px 0; }
