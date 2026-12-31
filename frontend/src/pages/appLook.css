@@ -16,8 +16,7 @@ html :is(.lp-btn, .authL-submit, .authL-input) { border-radius: 99px; }
 html :is(.lp-board-frame, .lp-stack-card, .lp-role-card, .lp-workflow-panel) {
   background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 1px 3px rgba(61, 18, 32, .06);
 }
-html :is(.lp-stack-card, .lp-role-card):hover { box-shadow: 0 12px 24px -14px rgba(61, 18, 32, .35); translate: 0 -3px; }
-html :is(.lp-stack-card, .lp-role-card) { transition-property: transform, opacity, translate, box-shadow; }
+
 
 /* board preview uses the app's status pastels */
 html .lp-board-col { padding: 8px; border-radius: 12px; }
@@ -47,3 +46,20 @@ html .authL-form > :nth-child(4) { animation-delay: 180ms; }
   html .authL-form > * { animation: none; }
   html :is(.lp-board-card, .lp-stack-card, .lp-role-card):hover { translate: none; rotate: none; }
 }
+
+/* buttons: same shape and motion as the dashboard */
+html :is(.lp-btn, .authL-submit) { border-radius: 10px; font: 600 14px var(--font-sans); transition: translate .15s, scale .1s, background .2s, box-shadow .2s; }
+html .lp .lp-btn { padding: 0 18px; height: 40px; }
+html .lp .lp-btn--lg { padding: 0 24px; height: 46px; }
+html .authL-submit { height: 44px; }
+html .lp a.lp-btn--primary, html .lp a.lp-btn--primary:hover, html .authL-submit { background: #7c2438; color: #fff; }
+html .lp a.lp-btn--primary:hover, html .authL-submit:hover:not(:disabled) { background: #8e2c43; transform: none; translate: 0 -1px; box-shadow: 0 8px 16px -10px rgba(74, 20, 35, .55); }
+html :is(.lp-btn, .authL-submit):active:not(:disabled) { scale: .96; }
+html .authL-submit:disabled { background: #f6e3e8; color: #a8707f; }
+
+/* one flat wine, no multicolour stripes */
+html .lp-footer { background: #7c2438; }
+html .lp-footer::before, html .lp-explain-roles::before { display: none; }
+html .lp-explain-roles { background-image: none; background-color: #fff; }
+html .lp-footer :is(p, .lp-footer-links a, .lp-footer-bottom) { color: #f6e3e8; opacity: 1; }
+html .lp-footer .lp-footer-links a:hover { color: #fff; }

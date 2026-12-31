@@ -98,12 +98,6 @@ const FEATURE_CARDS = [
 const STACK_OFFSETS = [-240, -120, 0, 120, 240];
 const STACK_ROTATIONS = [-7, -4, 0, 4, 7];
 
-const STATS = [
-  { id: 'issues', label: 'Issues moved through the workflow', value: 128400, suffix: '+', decimals: 0 },
-  { id: 'time', label: 'Avg. time to first status change', value: 6, suffix: 'm', decimals: 0 },
-  { id: 'uptime', label: 'Uptime this quarter', value: 99.9, suffix: '%', decimals: 1 },
-];
-
 const EXPLAIN_STEPS = [
   {
     n: '01',
@@ -211,62 +205,6 @@ function useReveal(reducedMotion: boolean) {
     });
     return () => observer.disconnect();
   }, [reducedMotion]);
-}
-
-function useCountUp(target: number, active: boolean) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let start: number | null = null;
-    let raf = 0;
-    const duration = 1500;
-    const tick = (t: number) => {
-      if (start === null) start = t;
-      const progress = Math.min((t - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(target * eased);
-      if (progress < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [active, target]);
-  return value;
-}
-
-function StatBlock({ stat }: { stat: (typeof STATS)[number] }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [active, setActive] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActive(true);
-            observer.disconnect();
-          }
-        });
-      },
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const value = useCountUp(stat.value, active);
-  const display = stat.decimals ? value.toFixed(stat.decimals) : Math.round(value).toLocaleString();
-
-  return (
-    <div className="lp-stat" ref={ref}>
-      <span className="lp-stat-value">
-        {display}
-        {stat.suffix}
-      </span>
-      <span className="lp-stat-label">{stat.label}</span>
-    </div>
-  );
 }
 
 export function LandingPage() {
@@ -523,11 +461,6 @@ export function LandingPage() {
             </div>
           </section>
 
-          <section className="lp-stats">
-            {STATS.map((s) => (
-              <StatBlock stat={s} key={s.id} />
-            ))}
-          </section>
         </div>
 
         {/* ---------- workflow  ---------- */}
