@@ -151,3 +151,19 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 .iss .iss-row .iss-type[data-t='bug'] { display: inline-flex; align-items: center; gap: 4px; background: #fbecef; color: #a3233f; }
 .iss .iss-row .iss-face { background: none; }
 .iss .iss-row .iss-step { width: 20px; height: 20px; place-items: center; color: var(--text-secondary); }
+
+/* Priority: a darker icon with its name, no pill */
+.iss .iss-row .iss-prio, .iss .iss-row .iss-prio[data-p] { justify-content: flex-start; gap: 5px; width: 76px; color: #4f4947; font-weight: 500; }
+.iss .iss-row .iss-prio[data-p='high'] { color: var(--priority-high); }
+.iss .iss-row .iss-prio[data-p='critical'] { color: var(--priority-critical); }
+@media (max-width: 700px) { .iss .iss-row .iss-prio { display: none; } }
+
+.iss-note { margin: 0 0 8px; font-size: 12.5px; color: var(--text-secondary); }
+
+/* Group headings carry a light tint of their status colour */
+.iss .iss-group h2 button { border-bottom: 0; border-radius: 8px; background: color-mix(in srgb, var(--tone) 9%, #fff); }
+
+/* A warmer, darker canvas and a firmer edge lift the list */
+html:root:has(.iss) { --bg-canvas: #f4efea; }
+html:has(.iss) #root .sb { background: var(--bg-canvas); }
+.iss { --line: #dcd3cc; }

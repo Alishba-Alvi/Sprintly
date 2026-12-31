@@ -40,7 +40,8 @@ function IssuesPage() {
   // The board endpoint returns every issue, so counts and filters are never per page.
   const { currentData: columns, error } = useGetBoardQuery(projectId);
   const { data: members = [] } = useGetProjectMembersQuery(projectId);
-  const sprintId = useListSprintsQuery(projectId).data?.find((s) => s.status === 'active')?.id;
+  const sprint = useListSprintsQuery(projectId).data?.find((s) => s.status === 'active');
+  const sprintId = sprint?.id;
   const [transition] = useTransitionIssueMutation();
   const [update] = useUpdateIssueMutation();
 
@@ -81,6 +82,10 @@ function IssuesPage() {
   const needle = query.trim().toLowerCase();
   const filtering = tab !== 'All' || !!prio || !!needle;
   const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle)));
+
+  // When no listed open issue is in the sprint, say it once above the list instead of on every row.
+  const openList = visible.filter((i) => i.status !== 'done');
+  const noneInSprint = !!sprintId && openList.length > 0 && openList.every((i) => i.sprintId !== sprintId);
 
   const move = async (issue: Issue, to: IssueStatus, undoable = true) => {
     const from = issue.status;
@@ -140,9 +145,9 @@ function IssuesPage() {
         <span className="iss-key">{issue.key}</span>
         <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'issues' }} replace={!!issueId}
           aria-current={issue.id === issueId ? 'true' : undefined}>{issue.title}</Link>
-        {sprintId && issue.sprintId !== sprintId && issue.status !== 'done' && <span className="iss-type">Backlog</span>}
+        {!noneInSprint && sprintId && issue.sprintId !== sprintId && issue.status !== 'done' && <span className="iss-type">Backlog</span>}
         {issue.type !== 'task' && <span className="iss-type" data-t={issue.type}>{issue.type === 'bug' && <Bug size={12} aria-hidden="true" />}{issue.type}</span>}
-        <span className="iss-prio" data-p={issue.priority} title={`${issue.priority} priority`} role="img" aria-label={`${issue.priority} priority`}><Prio size={16} /></span>
+        <span className="iss-prio" data-p={issue.priority} title={`${issue.priority} priority`} role="img" aria-label={`${issue.priority} priority`}><Prio size={16} aria-hidden="true" />{issue.priority}</span>
         {issue.assigneeId ? (
           <span className="iss-face" title={owner}><Avatar name={owner ?? ''} size={24} /></span>
         ) : (
@@ -191,6 +196,12 @@ function IssuesPage() {
             <p>{all.length} {all.length === 1 ? 'issue is' : 'issues are'} hidden by your filters.</p>
             <button type="button" onClick={() => { setTab('All'); setPrio(''); setQuery(''); }}>Clear filters</button>
           </div>
+        )}
+
+        {noneInSprint && (
+          <p className="iss-note">
+            {openList.length === 1 ? 'This 1 open issue is' : `These ${openList.length} open issues are`} not in {sprint?.name}
+          </p>
         )}
 
         {columns && !(filtering && visible.length === 0) && <div className="iss-list" key={`${tab}-${prio}`}>{ORDER.map((status) => {
