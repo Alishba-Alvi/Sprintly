@@ -1,0 +1,147 @@
+diff --git a/frontend/src/components/layout/ProjectTabs.tsx b/frontend/src/components/layout/ProjectTabs.tsx
+index b0e7f9d..f8710cc 100644
+--- a/frontend/src/components/layout/ProjectTabs.tsx
++++ b/frontend/src/components/layout/ProjectTabs.tsx
+@@ -36,7 +36,7 @@ function ProjectHead({ projectId }: { projectId: string }) {
+           {sprint && <>
+             <span className="ph-item"><CalendarDays size={14} aria-hidden="true" />{sprint.name}: <b>{date(sprint.startDate)} to {date(sprint.endDate)}</b></span>
+             {allDone
+-              ? <NavLink className="ph-done" title="Go to Backlog to finish the sprint" to={`/projects/${projectId}/backlog`}>Sprint done</NavLink>
++              ? <NavLink className="ph-done" title="Go to Backlog to finish the sprint" to={`/projects/${projectId}/backlog`}>Sprint tasks done</NavLink>
+               : <em>In progress</em>}
+           </>}
+         </p>
+diff --git a/frontend/src/pages/BacklogPage.tsx b/frontend/src/pages/BacklogPage.tsx
+index be7b1c9..959ae74 100644
+--- a/frontend/src/pages/BacklogPage.tsx
++++ b/frontend/src/pages/BacklogPage.tsx
+@@ -215,7 +215,7 @@ export default function BacklogPage() {
+     },
+   });
+ 
+-  const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
++  const initials = (name: string) => name.slice(0, 2).toUpperCase();
+   const typeMark = (t: Issue['type']) => {
+     const Icon = TYPE_MARK[t];
+     return (
+diff --git a/frontend/src/pages/IssuesPage.tsx b/frontend/src/pages/IssuesPage.tsx
+index 98227bf..6a032df 100644
+--- a/frontend/src/pages/IssuesPage.tsx
++++ b/frontend/src/pages/IssuesPage.tsx
+@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
+ import { flushSync } from 'react-dom';
+ import { Link, useNavigate, useParams } from 'react-router-dom';
+ import { useDispatch, useSelector } from 'react-redux';
+-import { ChevronDown, Search, SearchX, UserPlus, X } from 'lucide-react';
+-import { api, useGetBoardQuery, useGetProjectMembersQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
++import { ArrowRight, Bug, ChevronDown, RotateCcw, Search, SearchX, SignalHigh, SignalLow, SignalMedium, TriangleAlert, UserRound, X } from 'lucide-react';
++import { api, useGetBoardQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
+ import type { AppDispatch, RootState } from '../app/store';
+ import { useProjectRole } from '../hooks/useProjectRole';
+ import { useDocumentTitle } from '../hooks/useDocumentTitle';
++import { Avatar } from '../components/ui/Avatar';
+ import { ErrorBanner } from '../components/ui/ErrorBanner';
+ import { ALLOWED_TRANSITIONS, STATUS_LABELS, transitionLabel, type IssueStatus } from '../utils/issue-status';
+ import { PriorityMenu } from './BoardExtras';
+@@ -24,6 +25,7 @@ const EMPTY: Record<IssueStatus, string> = {
+   to_do: 'No tasks waiting.',
+   done: 'Finished tasks collect here.',
+ };
++const PRIO_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
+ const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
+ type Tab = (typeof TABS)[number];
+ 
+@@ -38,6 +40,7 @@ function IssuesPage() {
+   // The board endpoint returns every issue, so counts and filters are never per page.
+   const { currentData: columns, error } = useGetBoardQuery(projectId);
+   const { data: members = [] } = useGetProjectMembersQuery(projectId);
++  const sprintId = useListSprintsQuery(projectId).data?.find((s) => s.status === 'active')?.id;
+   const [transition] = useTransitionIssueMutation();
+   const [update] = useUpdateIssueMutation();
+ 
+@@ -126,24 +129,26 @@ function IssuesPage() {
+   const row = (issue: Issue) => {
+     const owner = members.find((m) => m.userId === issue.assigneeId)?.user.name;
+     const to = NEXT[issue.status];
++    const Prio = PRIO_ICON[issue.priority as keyof typeof PRIO_ICON] ?? SignalMedium;
+     return (
+       <li key={issue.id} className="iss-row" data-on={issue.id === issueId || undefined} data-landed={issue.id === landed || undefined}
+         style={{ viewTransitionName: `issue-${issue.id}` }}>
+         <button type="button" className="iss-step" disabled={!canWrite} onClick={() => void move(issue, to)}
+           aria-label={`${transitionLabel(issue.status, to)}: ${issue.title}`} title={transitionLabel(issue.status, to)}>
+-          <StageDial status={issue.status} />
++          {issue.status === 'done' ? <RotateCcw size={14} /> : <ArrowRight size={14} />}
+         </button>
+         <span className="iss-key">{issue.key}</span>
+         <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'issues' }} replace={!!issueId}
+           aria-current={issue.id === issueId ? 'true' : undefined}>{issue.title}</Link>
+-        {issue.type !== 'task' && <span className="iss-type" data-t={issue.type}>{issue.type}</span>}
+-        <span className="iss-prio" data-p={issue.priority} title="Priority">{issue.priority}</span>
++        {sprintId && issue.sprintId !== sprintId && issue.status !== 'done' && <span className="iss-type">Backlog</span>}
++        {issue.type !== 'task' && <span className="iss-type" data-t={issue.type}>{issue.type === 'bug' && <Bug size={12} aria-hidden="true" />}{issue.type}</span>}
++        <span className="iss-prio" data-p={issue.priority} title={`${issue.priority} priority`} role="img" aria-label={`${issue.priority} priority`}><Prio size={16} /></span>
+         {issue.assigneeId ? (
+-          <span className="iss-face" title={owner}>{owner?.slice(0, 1).toUpperCase()}</span>
++          <span className="iss-face" title={owner}><Avatar name={owner ?? ''} size={24} /></span>
+         ) : (
+           <button type="button" className="iss-take" disabled={!canWrite || !me} onClick={() => void assignToMe(issue.id)}
+             aria-label={`Assign ${issue.title} to me`} title="Assign to me">
+-            <UserPlus size={13} />
++            <UserRound size={13} />
+           </button>
+         )}
+       </li>
+diff --git a/frontend/src/pages/StageDial.tsx b/frontend/src/pages/StageDial.tsx
+index de07b62..3377c72 100644
+--- a/frontend/src/pages/StageDial.tsx
++++ b/frontend/src/pages/StageDial.tsx
+@@ -1,27 +1,14 @@
++import { Circle, CircleCheck, Clock, Eye } from 'lucide-react';
+ import type { IssueStatus } from '../utils/issue-status';
+ 
+-// The dial fills as work moves forward: empty, half, three quarters, complete.
+-const WEDGE: Partial<Record<IssueStatus, string>> = {
+-  in_progress: 'M12 12V6a6 6 0 0 1 0 12Z',
+-  in_review: 'M12 12V6a6 6 0 1 1-6 6Z',
+-};
++// One matching outline icon per stage.
++const ICON = { to_do: Circle, in_progress: Clock, in_review: Eye, done: CircleCheck };
+ 
+ export function StageDial({ status }: { status: IssueStatus }) {
++  const Icon = ICON[status];
+   return (
+     <span className="bd-dial" aria-hidden="true">
+-      <svg viewBox="0 0 24 24" width="20" height="20">
+-        {status === 'done' ? (
+-          <>
+-            <circle cx="12" cy="12" r="10" fill="currentColor" />
+-            <path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+-          </>
+-        ) : (
+-          <>
+-            <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray={status === 'to_do' ? '2.6 2.2' : undefined} />
+-            {WEDGE[status] && <path d={WEDGE[status]} fill="currentColor" />}
+-          </>
+-        )}
+-      </svg>
++      <Icon size={16} strokeWidth={2} />
+     </span>
+   );
+ }
+diff --git a/frontend/src/pages/issues.css b/frontend/src/pages/issues.css
+index 1a889f6..ddaee79 100644
+--- a/frontend/src/pages/issues.css
++++ b/frontend/src/pages/issues.css
+@@ -142,3 +142,12 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
+ .iss .iss-row .iss-face { background: var(--accent); color: #fff; }
+ .iss .iss-row .iss-type[data-t='bug'] { background: var(--type-bug); color: #fff; font-weight: 600; }
+ @media (max-width: 700px) { .iss .iss-row .iss-prio { display: none; } }
++
++/* Quiet priority icons, colour only when it is urgent; soft bug tag; shared avatar */
++.iss .iss-row .iss-prio, .iss .iss-row .iss-prio[data-p] { width: 24px; background: none; color: #8a858d; }
++.iss .iss-row .iss-prio::before { content: none; }
++.iss .iss-row .iss-prio[data-p='high'] { color: var(--priority-high); }
++.iss .iss-row .iss-prio[data-p='critical'] { color: var(--priority-critical); }
++.iss .iss-row .iss-type[data-t='bug'] { display: inline-flex; align-items: center; gap: 4px; background: #fbecef; color: #a3233f; }
++.iss .iss-row .iss-face { background: none; }
++.iss .iss-row .iss-step { width: 20px; height: 20px; place-items: center; color: var(--text-secondary); }

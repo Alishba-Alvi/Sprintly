@@ -145,3 +145,23 @@
 .bl .bl-ghost { position: fixed; top: -1000px; left: 0; list-style: none; border: 1.5px solid var(--wine); border-radius: 10px; background: #fff; }
 .bl [data-lifted]:not(.bl-ghost) { background: var(--soft); }
 .bl [data-lifted]:not(.bl-ghost) > * { opacity: 0; }
+
+/* Warmer canvas, firmer edges, white surfaces (same as Issues) */
+html:root:has(.bl) { --bg-canvas: #f4efea; }
+html:has(.bl) #root .sb { background: var(--bg-canvas); }
+.bl { --line: #dcd3cc; background: var(--bg-canvas); }
+.bl-list, .bl-card, .bl .bl-card.upcoming { border: 1px solid var(--line); background: #fff; }
+.bl .bl-drop { background: var(--soft); }
+
+/* Priority: a darker icon with its name */
+.bl-meta { align-items: center; }
+.bl-prio { display: inline-flex; align-items: center; gap: 5px; width: 76px; color: #4f4947; }
+.bl-status { font-weight: 600; }
+.bl-status[data-s='in_progress'] { color: #94590a; }
+.bl-status[data-s='in_review'] { color: #0b6f6b; }
+
+/* Card headings carry a light tint */
+.bl-card { overflow: hidden; }
+.bl-card-head { margin: -16px -16px 0; padding: 10px 16px; background: #f8eaee; }
+.bl-card[aria-label='Current sprint'] .bl-card-head { background: #e9f3ec; }
+@media (max-width: 700px) { .bl-prio { display: none; } }

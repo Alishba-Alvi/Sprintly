@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, SignalHigh, SignalLow, SignalMedium, TriangleAlert, X } from 'lucide-react';
 import {
   useListIssuesQuery,
   useUpdateIssueMutation,
@@ -21,6 +21,7 @@ import './backlog.css';
 const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
 const PRIORITY_LABEL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
 const STATUS_LABEL = { to_do: 'To do', in_progress: 'In progress', in_review: 'In review', done: 'Done' };
+const PRIORITY_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
 const LENGTHS = [1, 2, 3];
 const TYPE_LABEL = { task: 'Task', bug: 'Bug', story: 'Story', epic: 'Epic' };
 const TYPES = ['task', 'bug', 'story', 'epic'] as const;
@@ -316,7 +317,9 @@ export default function BacklogPage() {
           <section aria-labelledby="bl-list" {...zone(null)}>
             <h2 id="bl-list">Backlog <span>{waiting.length}</span></h2>
             <ol className="bl-list">
-              {waiting.map((issue, n) => (
+              {waiting.map((issue, n) => {
+                const Prio = PRIORITY_ICON[issue.priority];
+                return (
                 <li key={issue.id} className={landed === issue.id ? 'bl-row landed' : 'bl-row'} {...drag(issue)}>
                   <span className="bl-rank">{n + 1}</span>
                   <div className="bl-main">
@@ -325,15 +328,16 @@ export default function BacklogPage() {
                     <span className="bl-key">{issue.key}</span>
                   </div>
                   <div className="bl-meta">
-                    {issue.priority !== 'medium' && <span className="bl-prio" data-p={issue.priority}>{PRIORITY_LABEL[issue.priority]}</span>}
-                    {issue.status !== 'to_do' && <span>{STATUS_LABEL[issue.status]}</span>}
+                    {issue.status !== 'to_do' && <span className="bl-status" data-s={issue.status}>{STATUS_LABEL[issue.status]}</span>}
+                    <span className="bl-prio" data-p={issue.priority}><Prio size={16} aria-hidden="true" />{PRIORITY_LABEL[issue.priority]}</span>
                   </div>
                   {person(issue)}
                   {canWrite && next && (
                     <button type="button" className="bl-btn bl-plan" disabled={busy} aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>Plan</button>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
             {!waiting.length && <p className="bl-note">Your backlog is empty.</p>}
             {(issues.data?.total ?? 0) > 100 && <p className="bl-note">Showing the first 100 issues.</p>}
