@@ -329,7 +329,7 @@ export default function BacklogPage() {
                   </div>
                   <div className="bl-meta">
                     {issue.status !== 'to_do' && <span className="bl-status" data-s={issue.status}>{STATUS_LABEL[issue.status]}</span>}
-                    <span className="bl-prio" data-p={issue.priority}><Prio size={16} aria-hidden="true" />{PRIORITY_LABEL[issue.priority]}</span>
+                    {issue.priority !== 'medium' && <span className="bl-prio" data-p={issue.priority}><Prio size={16} aria-hidden="true" />{PRIORITY_LABEL[issue.priority]}</span>}
                   </div>
                   {person(issue)}
                   {canWrite && next && (
