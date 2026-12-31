@@ -215,7 +215,7 @@ export default function BacklogPage() {
     },
   });
 
-  const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const initials = (name: string) => name.slice(0, 2).toUpperCase();
   const typeMark = (t: Issue['type']) => {
     const Icon = TYPE_MARK[t];
     return (

@@ -36,7 +36,7 @@ function ProjectHead({ projectId }: { projectId: string }) {
           {sprint && <>
             <span className="ph-item"><CalendarDays size={14} aria-hidden="true" />{sprint.name}: <b>{date(sprint.startDate)} to {date(sprint.endDate)}</b></span>
             {allDone
-              ? <NavLink className="ph-done" title="Go to Backlog to finish the sprint" to={`/projects/${projectId}/backlog`}>Sprint done</NavLink>
+              ? <NavLink className="ph-done" title="Go to Backlog to finish the sprint" to={`/projects/${projectId}/backlog`}>Sprint tasks done</NavLink>
               : <em>In progress</em>}
           </>}
         </p>

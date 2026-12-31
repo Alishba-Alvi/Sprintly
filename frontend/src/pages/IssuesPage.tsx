@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronDown, Search, SearchX, UserPlus, X } from 'lucide-react';
-import { api, useGetBoardQuery, useGetProjectMembersQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
+import { ArrowRight, Bug, ChevronDown, RotateCcw, Search, SearchX, SignalHigh, SignalLow, SignalMedium, TriangleAlert, UserRound, X } from 'lucide-react';
+import { api, useGetBoardQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
 import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { Avatar } from '../components/ui/Avatar';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, transitionLabel, type IssueStatus } from '../utils/issue-status';
 import { PriorityMenu } from './BoardExtras';
@@ -24,6 +25,7 @@ const EMPTY: Record<IssueStatus, string> = {
   to_do: 'No tasks waiting.',
   done: 'Finished tasks collect here.',
 };
+const PRIO_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
 const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
 type Tab = (typeof TABS)[number];
 
@@ -38,6 +40,7 @@ function IssuesPage() {
   // The board endpoint returns every issue, so counts and filters are never per page.
   const { currentData: columns, error } = useGetBoardQuery(projectId);
   const { data: members = [] } = useGetProjectMembersQuery(projectId);
+  const sprintId = useListSprintsQuery(projectId).data?.find((s) => s.status === 'active')?.id;
   const [transition] = useTransitionIssueMutation();
   const [update] = useUpdateIssueMutation();
 
@@ -126,24 +129,26 @@ function IssuesPage() {
   const row = (issue: Issue) => {
     const owner = members.find((m) => m.userId === issue.assigneeId)?.user.name;
     const to = NEXT[issue.status];
+    const Prio = PRIO_ICON[issue.priority as keyof typeof PRIO_ICON] ?? SignalMedium;
     return (
       <li key={issue.id} className="iss-row" data-on={issue.id === issueId || undefined} data-landed={issue.id === landed || undefined}
         style={{ viewTransitionName: `issue-${issue.id}` }}>
         <button type="button" className="iss-step" disabled={!canWrite} onClick={() => void move(issue, to)}
           aria-label={`${transitionLabel(issue.status, to)}: ${issue.title}`} title={transitionLabel(issue.status, to)}>
-          <StageDial status={issue.status} />
+          {issue.status === 'done' ? <RotateCcw size={14} /> : <ArrowRight size={14} />}
         </button>
         <span className="iss-key">{issue.key}</span>
         <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'issues' }} replace={!!issueId}
           aria-current={issue.id === issueId ? 'true' : undefined}>{issue.title}</Link>
-        {issue.type !== 'task' && <span className="iss-type" data-t={issue.type}>{issue.type}</span>}
-        <span className="iss-prio" data-p={issue.priority} title="Priority">{issue.priority}</span>
+        {sprintId && issue.sprintId !== sprintId && issue.status !== 'done' && <span className="iss-type">Backlog</span>}
+        {issue.type !== 'task' && <span className="iss-type" data-t={issue.type}>{issue.type === 'bug' && <Bug size={12} aria-hidden="true" />}{issue.type}</span>}
+        <span className="iss-prio" data-p={issue.priority} title={`${issue.priority} priority`} role="img" aria-label={`${issue.priority} priority`}><Prio size={16} /></span>
         {issue.assigneeId ? (
-          <span className="iss-face" title={owner}>{owner?.slice(0, 1).toUpperCase()}</span>
+          <span className="iss-face" title={owner}><Avatar name={owner ?? ''} size={24} /></span>
         ) : (
           <button type="button" className="iss-take" disabled={!canWrite || !me} onClick={() => void assignToMe(issue.id)}
             aria-label={`Assign ${issue.title} to me`} title="Assign to me">
-            <UserPlus size={13} />
+            <UserRound size={13} />
           </button>
         )}
       </li>

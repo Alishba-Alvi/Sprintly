@@ -142,3 +142,12 @@ main:has(.is[data-dock]) .bd-toast { right: 424px; }
 .iss .iss-row .iss-face { background: var(--accent); color: #fff; }
 .iss .iss-row .iss-type[data-t='bug'] { background: var(--type-bug); color: #fff; font-weight: 600; }
 @media (max-width: 700px) { .iss .iss-row .iss-prio { display: none; } }
+
+/* Quiet priority icons, colour only when it is urgent; soft bug tag; shared avatar */
+.iss .iss-row .iss-prio, .iss .iss-row .iss-prio[data-p] { width: 24px; background: none; color: #8a858d; }
+.iss .iss-row .iss-prio::before { content: none; }
+.iss .iss-row .iss-prio[data-p='high'] { color: var(--priority-high); }
+.iss .iss-row .iss-prio[data-p='critical'] { color: var(--priority-critical); }
+.iss .iss-row .iss-type[data-t='bug'] { display: inline-flex; align-items: center; gap: 4px; background: #fbecef; color: #a3233f; }
+.iss .iss-row .iss-face { background: none; }
+.iss .iss-row .iss-step { width: 20px; height: 20px; place-items: center; color: var(--text-secondary); }
