@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import './LandingPage.css';
+import './appLook.css';
 
 const ISSUE_TYPES = [
   { label: 'Task', tone: 'blue' as const },

@@ -10,6 +10,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Logo } from '../components/Logo';
 import acceptTasksIllustration from '../assets/illustrations/accept-tasks.svg';
 import coworkingIllustration from '../assets/illustrations/coworking.svg';
+import './appLook.css';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
