@@ -221,14 +221,19 @@ function MembersPage() {
   };
 
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Role | null>(null);
+  const [asc, setAsc] = useState(true);
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
 
   const all = members ?? [];
-  const shown = all.filter(
-    (m) =>
-      `${m.user.name} ${m.user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const shown = all
+    .filter(
+      (m) =>
+        (!filter || m.projectRole === filter) &&
+        `${m.user.name} ${m.user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .sort((x, y) => (asc ? 1 : -1) * x.user.name.localeCompare(y.user.name));
   const message = (err: unknown, fallback: string) =>
     (err as { data?: { message?: string } })?.data?.message ?? fallback;
 
@@ -275,46 +280,78 @@ function MembersPage() {
       {removeError && <ErrorBanner message={removeError} />}
       {roleUpdateError && <ErrorBanner message={roleUpdateError} />}
 
-      <div className="mb-lanes">
-        {ROLES.map((r) => {
-          const people = shown.filter((m) => m.projectRole === r);
-          return (
-            <section key={r} className="mb-lane" data-role={r} aria-label={`${r}s`}>
-              <div className="mb-lanehead">
-                <h2>{r}s <span>{people.length}</span></h2>
-                <p>{ROLE_HELP[r]}</p>
+      <div className="mb-tabs" role="group" aria-label="Filter by role">
+        {[null, ...ROLES].map((r) => (
+          <button key={r ?? 'all'} type="button" aria-pressed={filter === r} onClick={() => setFilter(r)}>
+            {r ? `${r}s` : 'All'}
+            <span>{r ? all.filter((m) => m.projectRole === r).length : all.length}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-split">
+      <div className="mb-table" role="table" aria-label="Project members">
+        <div className="mb-row mb-th" role="row">
+          <button type="button" role="columnheader" aria-sort={asc ? 'ascending' : 'descending'} onClick={() => setAsc((v) => !v)}>
+            Name {asc ? '↑' : '↓'}
+          </button>
+          <span role="columnheader">Role</span>
+          <span role="columnheader" aria-label="Actions" />
+        </div>
+        {isMembersLoading && [0, 1, 2].map((i) => <div key={i} className="mb-skel" />)}
+        {shown.map((m, i) => (
+          <div key={m.id} className="mb-row" role="row" data-role={m.projectRole} style={{ animationDelay: `${i * 40}ms` }}>
+            <div className="mb-person" role="cell">
+              <Avatar name={m.user.name} size={34} />
+              <div className="mb-who">
+                <b>{m.user.name}{m.userId === currentUser?.id && <em>You</em>}</b>
+                <span className="mb-muted">{m.user.email}</span>
               </div>
-              {isMembersLoading && <div className="mb-skel" />}
-              {people.map((m, i) => (
-              <article key={m.id} className="mb-card" data-role={m.projectRole} style={{ animationDelay: `${i * 50}ms` }}>
-                <div className="mb-avatar"><Avatar name={m.user.name} size={36} /></div>
-                <div className="mb-who">
-                  <b>{m.user.name}{m.userId === currentUser?.id && ' (you)'}</b>
-                  <span className="mb-muted">{m.user.email}</span>
-                </div>
-                <div className="mb-foot">
-                  {isLead ? (
-                    <RolePicker label={`Role for ${m.user.name}`} value={m.projectRole}
-                      disabled={isUpdatingRole && updatingRoleUserId === m.userId}
-                      onChange={(r) => handleRoleChange(m.userId, r)} />
-                  ) : (
-                    <span className="mb-pill" style={{ cursor: 'default' }}>{m.projectRole}</span>
-                  )}
-                  {isLead && (
-                    <button type="button" className="mb-link" disabled={isRemoving && removingUserId === m.userId}
-                      onClick={() => setRemoving({ userId: m.userId, name: m.user.name })}>
-                      {isRemoving && removingUserId === m.userId ? 'Removing…' : 'Remove'}
-                    </button>
-                  )}
-                </div>
-              </article>
-              ))}
-              {members && people.length === 0 && (
-                <p className="mb-empty">{query ? 'No match here.' : `No ${r}s yet.`}</p>
+            </div>
+            <div role="cell">
+              {isLead ? (
+                <RolePicker label={`Role for ${m.user.name}`} value={m.projectRole}
+                  disabled={isUpdatingRole && updatingRoleUserId === m.userId}
+                  onChange={(r) => handleRoleChange(m.userId, r)} />
+              ) : (
+                <span className="mb-pill" style={{ cursor: 'default' }}>{m.projectRole}</span>
               )}
-            </section>
-          );
-        })}
+            </div>
+            <div role="cell">
+              {isLead && (
+                <button type="button" className="mb-link" disabled={isRemoving && removingUserId === m.userId}
+                  onClick={() => setRemoving({ userId: m.userId, name: m.user.name })}>
+                  {isRemoving && removingUserId === m.userId ? 'Removing…' : 'Remove'}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        {members && shown.length === 0 && (
+          <p className="mb-empty">{query ? 'No one matches that search.' : 'No one has this role yet.'}</p>
+        )}
+        {isLead && (
+          <button type="button" className="mb-addrow" onClick={() => setInviting(true)}>+ Add a teammate</button>
+        )}
+      </div>
+
+      <aside className="mb-mix">
+        <h2>Team mix</h2>
+        <div className="mb-bar" aria-hidden="true">
+          {ROLES.map((r) => (
+            <i key={r} data-role={r} style={{ flexGrow: all.filter((m) => m.projectRole === r).length }} />
+          ))}
+        </div>
+        <ul>
+          {ROLES.map((r) => (
+            <li key={r} data-role={r}>
+              <b>{r}s</b>
+              <span>{all.filter((m) => m.projectRole === r).length}</span>
+              <p>{ROLE_HELP[r]}</p>
+            </li>
+          ))}
+        </ul>
+      </aside>
       </div>
 
       {inviting && (
