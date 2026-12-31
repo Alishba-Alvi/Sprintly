@@ -132,6 +132,42 @@ function SprintCalendar({ start, weeks, onPick }: { start: string; weeks: number
   );
 }
 
+// One arc for each issue, so every finished task lights up a piece of the ring.
+function SprintRing({ done, total }: { done: number; total: number }) {
+  const full = total > 0 && done === total;
+  // Past 24 issues the pieces get too small, so the ring becomes one smooth arc.
+  const pieces = total > 1 && total <= 24 ? total : 1;
+  const size = 100 / pieces;
+  const gap = pieces > 1 ? Math.min(5, size * 0.45) : 0;
+  const share = total ? done / total : 0;
+  const arc = (from: number, length: number) => ({ strokeDasharray: `${length} ${100 - length}`, strokeDashoffset: -from });
+  const toGo = total - done;
+  return (
+    <div className="bl-goal" data-full={full || undefined}>
+      <div className="bl-ring" role="img" aria-label={`${done} of ${total} issues done`}>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <g transform="rotate(-90 60 60)">
+            {Array.from({ length: pieces }, (_, n) => (
+              <circle key={n} className="track" cx="60" cy="60" r="50" pathLength="100" style={arc(n * size + gap / 2, size - gap)} />
+            ))}
+            {pieces > 1
+              ? Array.from({ length: done }, (_, n) => (
+                <circle key={n} className="fill" cx="60" cy="60" r="50" pathLength="100" style={{ ...arc(n * size + gap / 2, size - gap), animationDelay: `${n * 70}ms` }} />
+              ))
+              : share > 0 && <circle className="fill" cx="60" cy="60" r="50" pathLength="100" style={arc(0, share * 100)} />}
+          </g>
+        </svg>
+        <div className="bl-ring-text" aria-hidden="true">
+          {full ? <Check size={46} strokeWidth={2.4} /> : <strong>{Math.round(share * 100)}%</strong>}
+          <span>{done} of {total} done</span>
+        </div>
+        {full && <div className="bl-burst" aria-hidden="true">{Array.from({ length: 12 }, (_, n) => <i key={n} style={{ rotate: `${n * 30}deg` }} />)}</div>}
+      </div>
+      <p>{!total ? 'Add issues to start filling the ring' : full ? 'Ring closed. Ready to complete.' : toGo === 1 ? 'Just 1 more to close the ring' : `${toGo} more to close the ring`}</p>
+    </div>
+  );
+}
+
 const TYPE_MARK = { task: FileText, bug: Bug, story: BookmarkSimple, epic: Lightning };
 
 export default function BacklogPage() {
@@ -310,7 +346,6 @@ export default function BacklogPage() {
   const runItems = running ? inSprint(running.id) : [];
   const done = runItems.filter((i) => i.status === 'done').length;
   const left = running ? Math.round((day(running.endDate).getTime() - day(iso(0)).getTime()) / 86400000) : 0;
-  const percent = runItems.length ? Math.round((done / runItems.length) * 100) : 0;
   const complete = () => {
     if (!running) return;
     if (!confirming) return setConfirming(true);
@@ -339,10 +374,6 @@ export default function BacklogPage() {
           <section aria-labelledby="bl-list" {...zone(null)}>
             <div className="bl-list-head">
               <h2 id="bl-list">Backlog <span>{waiting.length}</span></h2>
-              {(['in_review', 'in_progress', 'to_do'] as const).map((s) => {
-                const count = waiting.filter((i) => i.status === s).length;
-                return count > 0 && <span key={s} className="bl-status" data-s={s}>{count} {STATUS_LABEL[s].toLowerCase()}</span>;
-              })}
             </div>
             <ol className="bl-list">
               {waiting.map((issue, n) => {
@@ -382,18 +413,7 @@ export default function BacklogPage() {
                   </div>
                   <span className="bl-left" data-late={left < 0 || undefined}>{plural(Math.abs(left), 'day')} {left < 0 ? 'overdue' : 'left'}</span>
                 </div>
-                <div className="bl-progress">
-                  <p><span>{done} of {plural(runItems.length, 'issue')} done</span><strong>{percent}%</strong></p>
-                  <div role="progressbar" aria-label="Sprint progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-                    <i style={{ width: `${percent}%` }} data-full={percent === 100 || undefined} />
-                  </div>
-                </div>
-                {runItems.length > 0 && done === runItems.length ? (
-                  <p className="bl-done all">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d="M7 12.5l3.2 3.2L17 9" pathLength="1" /></svg>
-                    All done. Ready to complete.
-                  </p>
-                ) : <p className="bl-done">{plural(runItems.length - done, 'issue')} still to finish</p>}
+                <SprintRing done={done} total={runItems.length} />
                 {isLead && (
                   <button type="button" className="bl-btn primary wide" disabled={changing.isLoading} onClick={complete} onBlur={() => setConfirming(false)}>
                     {!confirming ? 'Complete sprint' : done < runItems.length ? `Confirm, ${runItems.length - done} go back to backlog` : 'Confirm completion'}
