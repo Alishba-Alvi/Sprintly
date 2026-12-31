@@ -302,7 +302,7 @@ export default function BacklogPage() {
               {waiting.map((issue, n) => (
                 <li key={issue.id} className={landed === issue.id ? 'bl-row landed' : 'bl-row'} {...drag(issue)}>
                   <span className="bl-rank">{n + 1}</span>
-                  {typeMark(issue.type)}
+                  {issue.type === 'task' ? <span className="bl-type" aria-hidden="true" /> : typeMark(issue.type)}
                   <div className="bl-main">
                     <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'backlog' }} draggable={false}>{issue.title}</Link>
                     <p>
@@ -313,7 +313,7 @@ export default function BacklogPage() {
                   </div>
                   {person(issue)}
                   {canWrite && next && (
-                    <button type="button" className="bl-btn" disabled={busy} aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>Plan</button>
+                    <button type="button" className="bl-btn bl-plan" disabled={busy} aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>Plan</button>
                   )}
                 </li>
               ))}
@@ -343,8 +343,8 @@ export default function BacklogPage() {
                       ))}
                     </ul>
                   ) : <p className="bl-drop">Press “Plan” on an issue to add it</p>}
-                  {isLead && (
-                    <button type="button" className="bl-btn primary wide" disabled={changing.isLoading || !!running || !nextItems.length}
+                  {isLead && !running && nextItems.length > 0 && (
+                    <button type="button" className="bl-btn primary wide" disabled={changing.isLoading}
                       onClick={() => changeSprint({ projectId, sprintId: next.id, action: 'start' })}>Start sprint</button>
                   )}
                   {isLead && running && <p className="bl-note">Finish {running.name} before starting this one.</p>}
@@ -358,7 +358,7 @@ export default function BacklogPage() {
                   <h2>Running: {running.name}</h2>
                   <span>{left < 0 ? `${plural(-left, 'day')} overdue` : `${plural(left, 'day')} left`}</span>
                 </div>
-                <p className="bl-done">{runItems.length > 0 && done === runItems.length ? `All ${plural(done, 'issue')} done. Ready to complete.` : `${done} of ${plural(runItems.length, 'issue')} done`}</p>
+                <p className="bl-done">{runItems.length > 0 && done === runItems.length ? `${done} of ${done} done. Ready to complete.` : `${done} of ${plural(runItems.length, 'issue')} done`}</p>
                 {isLead && (
                   <button type="button" className="bl-btn primary wide" disabled={changing.isLoading} onClick={complete} onBlur={() => setConfirming(false)}>
                     {!confirming ? 'Complete sprint' : done < runItems.length ? `Confirm, ${runItems.length - done} go back to backlog` : 'Confirm completion'}
