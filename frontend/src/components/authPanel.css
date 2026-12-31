@@ -25,3 +25,12 @@ html .authL-submit:disabled { background: #c9a0aa; color: #fff; }
 html .authL-illu-panel.ap { background: #f4f1ee; }
 .ap h2 { color: #3b2a30; }
 .ap-window { border: 1px solid #e8e2df; box-shadow: 0 24px 40px -28px rgba(59, 42, 48, .35); }
+
+html .authL-submit:disabled {
+  background: #7c2438;
+  color: #fff;
+  border: 0;
+  opacity: .85;
+}
+html .authL-input { border-color: #cdbfc3; }
+html .authL-illu-panel.ap { background: #efe8e6; }
