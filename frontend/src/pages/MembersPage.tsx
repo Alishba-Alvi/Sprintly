@@ -327,8 +327,11 @@ function MembersPage() {
         )}
         {isLead && (
           <button type="button" className="mb-addrow" onClick={() => setInviting(true)}>
-            <i aria-hidden="true">+</i>
-            <span>
+            <span className="mb-seats" aria-hidden="true">
+              <Avatar name={currentUser?.name ?? ''} size={40} />
+              <i>+</i>
+            </span>
+            <span className="mb-text">
               <b>{all.length === 1 ? 'It’s just you so far' : 'Someone missing?'}</b>
               <small>Add a teammate and start sharing the work.</small>
             </span>
