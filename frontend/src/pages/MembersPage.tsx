@@ -250,14 +250,14 @@ function MembersPage() {
 
       <header className="mb-head">
         <div>
-          <h1>Members</h1>
-          <p className="mb-muted">Manage who works on {project?.name ?? 'this project'}</p>
+          <h1>Your team</h1>
+          <p className="mb-muted">Who’s working on {project?.name ?? 'this project'} and what they can do</p>
         </div>
         <div className="mb-tools">
           <input type="search" aria-label="Search members" placeholder="Search people"
             value={query} onChange={(e) => setQuery(e.target.value)} />
           {isLead && (
-            <button type="button" className="mb-btn main" onClick={() => setInviting(true)}>+ Add member</button>
+            <button type="button" className={all.length > 1 ? 'mb-btn main' : 'mb-btn outline'} onClick={() => setInviting(true)}>+ Add teammate</button>
           )}
         {isLead && project && (
           <Menu label="Project options" className="mb-btn" right
@@ -341,17 +341,11 @@ function MembersPage() {
       </div>
 
       <aside className="mb-mix">
-        <h2>Team mix</h2>
-        <div className="mb-bar" aria-hidden="true">
-          {ROLES.map((r) => (
-            <i key={r} data-role={r} style={{ flexGrow: all.filter((m) => m.projectRole === r).length }} />
-          ))}
-        </div>
+        <h2>What each role can do</h2>
         <ul>
           {ROLES.map((r) => (
             <li key={r} data-role={r}>
               <b>{r}s</b>
-              <span>{all.filter((m) => m.projectRole === r).length}</span>
               <p>{ROLE_HELP[r]}</p>
             </li>
           ))}
