@@ -329,15 +329,11 @@ function MembersPage() {
         )}
         {isLead && (
           <button type="button" className="mb-addrow" onClick={() => setInviting(true)}>
-            <span className="mb-seats" aria-hidden="true">
-              <Avatar name={currentUser?.name ?? ''} size={40} />
-              <i>+</i>
+            <span className="mb-plus" aria-hidden="true">+</span>
+            <span>
+              <b>Add teammate</b>
+              <small>Invite by their account email</small>
             </span>
-            <span className="mb-text">
-              <b>{all.length === 1 ? 'It’s just you so far' : 'Someone missing?'}</b>
-              <small>Add a teammate and start sharing the work.</small>
-            </span>
-            <em>Add teammate <span aria-hidden="true">→</span></em>
           </button>
         )}
       </div>
