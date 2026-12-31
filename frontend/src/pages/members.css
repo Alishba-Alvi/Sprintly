@@ -127,3 +127,6 @@
 .mb-addrow small { display: block; font-size: 12.5px; color: var(--text-secondary); }
 .mb-addrow em { padding: 7px 16px; border: 1px solid #d9aab6; border-radius: 99px; background: #fff; color: #7c2438; font: 600 12.5px var(--font-sans); transition: background 0.2s, color 0.2s; }
 .mb-addrow:hover .mb-plus, .mb-addrow:hover em { background: #7c2438; border-color: #7c2438; color: #fff; }
+.mb-row > :nth-child(2) { width: 120px; }
+.mb-row > :nth-child(2) .mb-pill { width: 100%; }
+.mb-row > :nth-child(2) .mb-pill svg { margin-left: auto; }
