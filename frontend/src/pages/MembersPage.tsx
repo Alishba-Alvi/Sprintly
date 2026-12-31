@@ -229,7 +229,7 @@ function MembersPage() {
   const shown = all
     .filter(
       (m) =>
-        (!filter || m.projectRole === filter) &&
+        (!filter || all.length < 2 || m.projectRole === filter) &&
         `${m.user.name} ${m.user.email}`.toLowerCase().includes(query.trim().toLowerCase()),
     )
     .sort((x, y) => x.user.name.localeCompare(y.user.name));
@@ -256,8 +256,8 @@ function MembersPage() {
         <div className="mb-tools">
           <input type="search" aria-label="Search members" placeholder="Search people"
             value={query} onChange={(e) => setQuery(e.target.value)} />
-          {isLead && (
-            <button type="button" className={all.length > 1 ? 'mb-btn main' : 'mb-btn outline'} onClick={() => setInviting(true)}>+ Add teammate</button>
+          {isLead && all.length > 1 && (
+            <button type="button" className="mb-btn main" onClick={() => setInviting(true)}>+ Add teammate</button>
           )}
         {isLead && project && (
           <Menu label="Project options" className="mb-btn" right
@@ -276,15 +276,17 @@ function MembersPage() {
       {removeError && <ErrorBanner message={removeError} />}
       {roleUpdateError && <ErrorBanner message={roleUpdateError} />}
 
-      <div className="mb-tabs" role="group" aria-label="Filter by role">
-        <i className="mb-slide" aria-hidden="true" style={{ translate: `${[null, ...ROLES].indexOf(filter) * 100}% 0` }} />
-        {[null, ...ROLES].map((r) => (
-          <button key={r ?? 'all'} type="button" data-role={r ?? undefined} aria-pressed={filter === r} onClick={() => setFilter(r)}>
-            {r ? `${r}s` : 'All'}
-            <span>{r ? all.filter((m) => m.projectRole === r).length : all.length}</span>
-          </button>
-        ))}
-      </div>
+      {all.length > 1 && (
+        <div className="mb-tabs" role="group" aria-label="Filter by role">
+          <i className="mb-slide" aria-hidden="true" style={{ translate: `${[null, ...ROLES].indexOf(filter) * 100}% 0` }} />
+          {[null, ...ROLES].map((r) => (
+            <button key={r ?? 'all'} type="button" data-role={r ?? undefined} aria-pressed={filter === r} onClick={() => setFilter(r)}>
+              {r ? `${r}s` : 'All'}
+              <span>{r ? all.filter((m) => m.projectRole === r).length : all.length}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mb-split">
       <div className="mb-table" role="table" aria-label="Project members">
