@@ -305,11 +305,11 @@ export default function BacklogPage() {
                   {issue.type === 'task' ? <span className="bl-type" aria-hidden="true" /> : typeMark(issue.type)}
                   <div className="bl-main">
                     <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'backlog' }} draggable={false}>{issue.title}</Link>
-                    <p>
-                      <span>{issue.key}</span>
-                      <span className="bl-state" data-s={issue.status}>{STATUS_LABEL[issue.status]}</span>
-                      {issue.priority !== 'medium' && <span className="bl-prio" data-p={issue.priority}>{PRIORITY_LABEL[issue.priority]} priority</span>}
-                    </p>
+                    <span className="bl-key">{issue.key}</span>
+                  </div>
+                  <div className="bl-meta">
+                    {issue.priority !== 'medium' && <span className="bl-prio" data-p={issue.priority}>{PRIORITY_LABEL[issue.priority]}</span>}
+                    {issue.status !== 'to_do' && <span>{STATUS_LABEL[issue.status]}</span>}
                   </div>
                   {person(issue)}
                   {canWrite && next && (

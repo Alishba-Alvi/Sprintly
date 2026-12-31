@@ -109,11 +109,19 @@
 @media (prefers-reduced-motion: reduce) { .bl * { animation: none !important; } }
 .bl .bl-type { width: 20px; height: 20px; border-radius: 0; background: none; color: #8a857e; }
 .bl .bl-type[data-type='bug'] { color: #c9372c; }
-.bl { padding-top: 20px; }
+.bl { padding-top: 36px; }
 .bl h1 { font-size: 26px; }
-.bl-head { margin-bottom: 16px; }
-.bl-row { min-height: 56px; padding-block: 5px; }
-.bl-list { gap: 6px; }
+.bl-head { margin-bottom: 24px; }
+.bl-head p { margin-top: 6px !important; }
+.bl-row { min-height: 68px; padding-block: 11px; }
+.bl-main p { margin-top: 5px !important; }
+.bl-list { gap: 8px; }
 .bl .bl-row > .bl-plan { min-height: 36px; border-color: transparent; background: none; color: var(--wine); }
 .bl .bl-row > .bl-plan:hover:enabled, .bl .bl-row > .bl-plan:focus-visible { border-color: var(--line); background: var(--soft); }
 .bl .bl-drop { padding-block: 22px !important; }
+.bl-row .bl-main { display: flex; align-items: baseline; gap: 12px; }
+.bl-row .bl-main a { font-weight: 500; }
+.bl-key { flex-shrink: 0; color: var(--muted); font-size: 12px; opacity: 0; }
+.bl-row:hover .bl-key, .bl-row:focus-within .bl-key { opacity: 1; }
+.bl-meta { display: flex; flex-shrink: 0; gap: 14px; color: var(--muted); font-size: 12.5px; }
+.bl-row { min-height: 52px; }
