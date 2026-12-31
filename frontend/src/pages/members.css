@@ -1,6 +1,6 @@
 .mb { padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 18px; }
 .mb h1, .mb h2, .mb p { margin: 0; }
-.mb h1 { font-size: 28px; letter-spacing: -0.02em; }
+.mb h1 { font: 600 22px/1.3 var(--font-sans); letter-spacing: -0.015em; }
 .mb h2 { font-size: 16px; }
 .mb-muted { color: var(--text-secondary); font-size: 13px; }
 .mb-crumb { font-size: 13px; color: var(--text-secondary); }
