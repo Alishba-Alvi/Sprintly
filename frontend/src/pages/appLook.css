@@ -63,3 +63,16 @@ html .lp-footer::before, html .lp-explain-roles::before { display: none; }
 html .lp-explain-roles { background-image: none; background-color: #fff; }
 html .lp-footer :is(p, .lp-footer-links a, .lp-footer-bottom) { color: #f6e3e8; opacity: 1; }
 html .lp-footer .lp-footer-links a:hover { color: #fff; }
+
+/* softer wine-tinted ink, lighter headings */
+html .lp, html .authL-page {
+  --ink: #3b2a30;
+  --text-primary: #3b2a30;
+  --ink-2: #6f5f65;
+  --text-secondary: #6f5f65;
+}
+html .lp :is(h1, h2, h3), html .authL-title {
+  color: #3b2a30;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
