@@ -16,6 +16,7 @@ import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { BookmarkSimple, Bug, FileText, Lightning } from '@phosphor-icons/react';
+import workArt from '../assets/illustrations/work-time.svg';
 import './backlog.css';
 
 const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
@@ -277,7 +278,7 @@ export default function BacklogPage() {
       <button type="button" className="bl-icon" aria-label="Cancel" onClick={() => setComposing(false)}><X size={15} /></button>
     </form>
   ) : (
-    <button type="button" className="bl-create" onClick={() => setComposing(true)}><Plus size={15} />Add issue</button>
+    <button type="button" className="bl-create" onClick={() => setComposing(true)}><Plus size={16} />Add an issue</button>
   ));
 
   const planned = open.filter((s) => s.status === 'planned');
@@ -289,6 +290,7 @@ export default function BacklogPage() {
   const runItems = running ? inSprint(running.id) : [];
   const done = runItems.filter((i) => i.status === 'done').length;
   const left = running ? Math.round((day(running.endDate).getTime() - day(iso(0)).getTime()) / 86400000) : 0;
+  const percent = runItems.length ? Math.round((done / runItems.length) * 100) : 0;
   const complete = () => {
     if (!running) return;
     if (!confirming) return setConfirming(true);
@@ -315,25 +317,31 @@ export default function BacklogPage() {
       ) : (
         <div className="bl-cols">
           <section aria-labelledby="bl-list" {...zone(null)}>
-            <h2 id="bl-list">Backlog <span>{waiting.length}</span></h2>
+            <div className="bl-list-head">
+              <h2 id="bl-list">Backlog <span>{waiting.length}</span></h2>
+              {(['in_review', 'in_progress', 'to_do'] as const).map((s) => {
+                const count = waiting.filter((i) => i.status === s).length;
+                return count > 0 && <span key={s} className="bl-status" data-s={s}>{count} {STATUS_LABEL[s].toLowerCase()}</span>;
+              })}
+            </div>
             <ol className="bl-list">
               {waiting.map((issue, n) => {
                 const Prio = PRIORITY_ICON[issue.priority];
                 return (
                 <li key={issue.id} className={landed === issue.id ? 'bl-row landed' : 'bl-row'} {...drag(issue)}>
                   <span className="bl-rank">{n + 1}</span>
+                  {typeMark(issue.type)}
                   <div className="bl-main">
                     <Link to={`/projects/${projectId}/issues/${issue.id}`} state={{ from: 'backlog' }} draggable={false}>{issue.title}</Link>
-                    {issue.type !== 'task' && typeMark(issue.type)}
                     <span className="bl-key">{issue.key}</span>
                   </div>
                   <div className="bl-meta">
-                    {issue.status !== 'to_do' && <span className="bl-status" data-s={issue.status}>{STATUS_LABEL[issue.status]}</span>}
+                    <span className="bl-status" data-s={issue.status}>{STATUS_LABEL[issue.status]}</span>
                     {issue.priority !== 'medium' && <span className="bl-prio" data-p={issue.priority}><Prio size={16} aria-hidden="true" />{PRIORITY_LABEL[issue.priority]}</span>}
                   </div>
                   {person(issue)}
                   {canWrite && next && (
-                    <button type="button" className="bl-btn bl-plan" disabled={busy} aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>Plan</button>
+                    <button type="button" className="bl-btn bl-plan" disabled={busy} aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>+ {next.name}</button>
                   )}
                 </li>
                 );
@@ -345,6 +353,28 @@ export default function BacklogPage() {
           </section>
 
           <aside>
+            {running && (
+              <section className="bl-card running" aria-label="Current sprint" {...zone(running.id)}>
+                <div className="bl-card-head">
+                  <div>
+                    <h2>{running.name}</h2>
+                    <span>Running, {short(running.startDate)} to {short(running.endDate)}</span>
+                  </div>
+                  <div className="bl-ring" style={{ '--pct': percent } as React.CSSProperties}><span>{percent}%</span></div>
+                </div>
+                <div className="bl-stats">
+                  <p><strong>{done}/{runItems.length}</strong>issues done</p>
+                  <p><strong>{Math.abs(left)}</strong>{left < 0 ? 'days overdue' : 'days left'}</p>
+                </div>
+                <p className="bl-done">{runItems.length > 0 && done === runItems.length ? '🎉 Everything is done. Ready to complete.' : `${plural(runItems.length - done, 'issue')} still to finish`}</p>
+                {isLead && (
+                  <button type="button" className="bl-btn primary wide" disabled={changing.isLoading} onClick={complete} onBlur={() => setConfirming(false)}>
+                    {!confirming ? 'Complete sprint' : done < runItems.length ? `Confirm, ${runItems.length - done} go back to backlog` : 'Confirm completion'}
+                  </button>
+                )}
+              </section>
+            )}
+
             <section className="bl-card upcoming" aria-label="Next sprint" {...(next ? zone(next.id) : {})}>
               {next ? (
                 <>
@@ -363,7 +393,10 @@ export default function BacklogPage() {
                         </li>
                       ))}
                     </ul>
-                  ) : <p className="bl-drop">Press “Plan” on an issue to add it</p>}
+                  ) : <div className="bl-drop">
+                      <img src={workArt} alt="" />
+                      <p>Press “+ {next.name}” on an issue to add it</p>
+                    </div>}
                   {isLead && !running && nextItems.length > 0 && (
                     <button type="button" className="bl-btn primary wide" disabled={changing.isLoading}
                       onClick={() => changeSprint({ projectId, sprintId: next.id, action: 'start' })}>Start sprint</button>
@@ -372,21 +405,6 @@ export default function BacklogPage() {
                 </>
               ) : <p className="bl-note">No sprint planned yet.</p>}
             </section>
-
-            {running && (
-              <section className="bl-card" aria-label="Current sprint" {...zone(running.id)}>
-                <div className="bl-card-head">
-                  <h2>Running: {running.name}</h2>
-                  <span>{left < 0 ? `${plural(-left, 'day')} overdue` : `${plural(left, 'day')} left`}</span>
-                </div>
-                <p className="bl-done">{runItems.length > 0 && done === runItems.length ? `${done} of ${done} done. Ready to complete.` : `${done} of ${plural(runItems.length, 'issue')} done`}</p>
-                {isLead && (
-                  <button type="button" className="bl-btn primary wide" disabled={changing.isLoading} onClick={complete} onBlur={() => setConfirming(false)}>
-                    {!confirming ? 'Complete sprint' : done < runItems.length ? `Confirm, ${runItems.length - done} go back to backlog` : 'Confirm completion'}
-                  </button>
-                )}
-              </section>
-            )}
           </aside>
         </div>
       )}
