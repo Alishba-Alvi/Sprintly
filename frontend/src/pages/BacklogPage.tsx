@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, Link } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import type { AppDispatch } from '../app/store';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, SignalHigh, SignalLow, SignalMedium, TriangleAlert, X } from 'lucide-react';
 import {
+  api,
   useListIssuesQuery,
   useUpdateIssueMutation,
   useCreateIssueMutation,
@@ -59,6 +62,15 @@ function Menu({ label, className, trigger, options }: {
 }) {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  // The menu is fixed to the screen, so close it when the page scrolls under it.
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (e: Event) => { if (!list.current?.contains(e.target as Node)) list.current?.hidePopover(); };
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+  }, [isOpen]);
   return (
     <>
       <button type="button" className={className} popoverTarget={id} aria-label={label} title={label}
@@ -71,7 +83,7 @@ function Menu({ label, className, trigger, options }: {
         }}>
         {trigger}
       </button>
-      <div ref={list} id={id} popover="auto" className="bl-menu">
+      <div ref={list} id={id} popover="auto" className="bl-menu" onToggle={(e) => setOpen(e.newState === 'open')}>
         {options.map((o) => (
           <button key={o.key} type="button" aria-pressed={o.selected} onClick={() => { list.current?.hidePopover(); if (!o.selected) o.pick(); }}>
             {o.node}{o.selected && <Check size={14} />}
@@ -130,6 +142,7 @@ export default function BacklogPage() {
   const sprints = useListSprintsQuery(projectId);
   const members = useGetProjectMembersQuery(projectId);
   const [updateIssue] = useUpdateIssueMutation();
+  const dispatch = useDispatch<AppDispatch>();
   const [createIssue, adding] = useCreateIssueMutation();
   const [createSprint, creating] = useCreateSprintMutation();
   const [changeSprint, changing] = useChangeSprintMutation();
@@ -174,17 +187,24 @@ export default function BacklogPage() {
     const from = issue.sprintId ?? null;
     if (from === to || busy) return;
     setBusy(true);
+    const place = open.find((s) => s.id === to)?.name ?? 'Backlog';
+    // Move the card straight away, then save. It goes back only if saving fails.
+    let patch: { undo: () => void } | undefined;
+    glide(() => {
+      patch = dispatch(api.util.updateQueryData('listIssues', { projectId, limit: 100 }, (draft) => {
+        const found = draft.data.find((i) => i.id === issue.id);
+        if (found) found.sprintId = to;
+      }));
+      setLanded(issue.id);
+    });
     const result = await updateIssue({ projectId, issueId: issue.id, body: { sprintId: to } });
     setBusy(false);
-    const failed = 'error' in result;
-    const place = open.find((s) => s.id === to)?.name ?? 'Backlog';
-    glide(() => {
-      setLanded(failed ? null : issue.id);
-      setToast({
-        text: failed ? `Could not move ${issue.key}. Try again.` : `${issue.key} moved to ${place}`,
-        undo: undoable && !failed ? { issue: { ...issue, sprintId: to }, from } : undefined,
-      });
-    });
+    if ('error' in result) {
+      glide(() => { patch?.undo(); setLanded(null); });
+      setToast({ text: `Could not move ${issue.key}. Try again.` });
+      return;
+    }
+    setToast({ text: `${issue.key} moved to ${place}`, undo: undoable ? { issue: { ...issue, sprintId: to }, from } : undefined });
   };
   const undo = () => {
     const step = toast?.undo;
@@ -305,7 +325,7 @@ export default function BacklogPage() {
           <h1>Sprint planning</h1>
           <p>Choose what goes into the next sprint.</p>
         </div>
-        {isLead && <button type="button" className="bl-btn" onClick={openForm}>New sprint</button>}
+        {isLead && <button type="button" className="bl-btn primary bl-new" onClick={openForm}><Plus size={16} aria-hidden="true" />New sprint</button>}
       </header>
 
       {(issues.isError || sprints.isError) && <ErrorBanner message="Could not load the backlog." />}
@@ -341,7 +361,7 @@ export default function BacklogPage() {
                   </div>
                   {person(issue)}
                   {canWrite && next && (
-                    <button type="button" className="bl-btn bl-plan" disabled={busy} aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>+ {next.name}</button>
+                    <button type="button" className="bl-btn bl-plan" aria-label={`Plan ${issue.key} for ${next.name}`} onClick={() => void move(issue, next.id)}>+ {next.name}</button>
                   )}
                 </li>
                 );
@@ -360,13 +380,20 @@ export default function BacklogPage() {
                     <h2>{running.name}</h2>
                     <span>Running, {short(running.startDate)} to {short(running.endDate)}</span>
                   </div>
-                  <div className="bl-ring" style={{ '--pct': percent } as React.CSSProperties}><span>{percent}%</span></div>
+                  <span className="bl-left" data-late={left < 0 || undefined}>{plural(Math.abs(left), 'day')} {left < 0 ? 'overdue' : 'left'}</span>
                 </div>
-                <div className="bl-stats">
-                  <p><strong>{done}/{runItems.length}</strong>issues done</p>
-                  <p><strong>{Math.abs(left)}</strong>{left < 0 ? 'days overdue' : 'days left'}</p>
+                <div className="bl-progress">
+                  <p><span>{done} of {plural(runItems.length, 'issue')} done</span><strong>{percent}%</strong></p>
+                  <div role="progressbar" aria-label="Sprint progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                    <i style={{ width: `${percent}%` }} data-full={percent === 100 || undefined} />
+                  </div>
                 </div>
-                <p className="bl-done">{runItems.length > 0 && done === runItems.length ? '🎉 Everything is done. Ready to complete.' : `${plural(runItems.length - done, 'issue')} still to finish`}</p>
+                {runItems.length > 0 && done === runItems.length ? (
+                  <p className="bl-done all">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d="M7 12.5l3.2 3.2L17 9" pathLength="1" /></svg>
+                    All done. Ready to complete.
+                  </p>
+                ) : <p className="bl-done">{plural(runItems.length - done, 'issue')} still to finish</p>}
                 {isLead && (
                   <button type="button" className="bl-btn primary wide" disabled={changing.isLoading} onClick={complete} onBlur={() => setConfirming(false)}>
                     {!confirming ? 'Complete sprint' : done < runItems.length ? `Confirm, ${runItems.length - done} go back to backlog` : 'Confirm completion'}
