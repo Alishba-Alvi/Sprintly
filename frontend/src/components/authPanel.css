@@ -21,3 +21,7 @@ html .authL-input:focus, html .authL-input:focus-visible { border-color: #7c2438
 html .authL-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text-fill-color: #3b2a30; }
 html .authL-submit:disabled { background: #c9a0aa; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ap-card, .ap-feed, .ap-top strong { animation: none; transition: none; } }
+
+html .authL-illu-panel.ap { background: #f4f1ee; }
+.ap h2 { color: #3b2a30; }
+.ap-window { border: 1px solid #e8e2df; box-shadow: 0 24px 40px -28px rgba(59, 42, 48, .35); }
