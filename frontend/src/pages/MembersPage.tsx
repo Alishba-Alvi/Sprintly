@@ -332,8 +332,9 @@ function MembersPage() {
             <span className="mb-plus" aria-hidden="true">+</span>
             <span>
               <b>Add teammate</b>
-              <small>Invite by their account email</small>
+              <small>Share the work. Invite them by their account email.</small>
             </span>
+            <em>Invite</em>
           </button>
         )}
       </div>
