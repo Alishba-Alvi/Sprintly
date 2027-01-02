@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ArrowRight, Bug, ChevronDown, RotateCcw, Search, SearchX, SignalHigh, SignalLow, SignalMedium, TriangleAlert, UserRound, X } from 'lucide-react';
+import { ArrowRight, CircleCheckBig, CircleDashed, CirclePlay, ScanEye, ArrowUpDown, Shapes, Tag, Bug, ChevronDown, RotateCcw, Search, SearchX, SignalHigh, SignalLow, SignalMedium, TriangleAlert, UserRound, X } from 'lucide-react';
 import { api, useGetBoardQuery, useGetLabelsQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
 import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
@@ -11,7 +11,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { ALLOWED_TRANSITIONS, STATUS_LABELS, transitionLabel, type IssueStatus } from '../utils/issue-status';
 import { PriorityMenu } from './BoardExtras';
-import { StageDial } from './StageDial';
+import { FilterMenu } from './FilterMenu';
 import './board.css';
 import './polish.css';
 import './issues.css';
@@ -25,12 +25,13 @@ const EMPTY: Record<IssueStatus, string> = {
   to_do: 'No tasks waiting.',
   done: 'Finished tasks collect here.',
 };
+const STATUS_ICON = { to_do: CircleDashed, in_progress: CirclePlay, in_review: ScanEye, done: CircleCheckBig };
 const PRIO_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
 const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
 type Tab = (typeof TABS)[number];
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 const SORTS: Record<string, [string, ((a: Issue, b: Issue) => number) | undefined]> = {
-  '': ['Default order', undefined],
+  '': ['Oldest first', undefined],
   priority: ['Priority', (a, b) => RANK[a.priority] - RANK[b.priority]],
   updated: ['Recently updated', (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
   newest: ['Newest', (a, b) => b.createdAt.localeCompare(a.createdAt)],
@@ -197,38 +198,39 @@ function IssuesPage() {
               ? <button type="button" aria-label="Clear search" title="Clear (Esc)" onClick={() => { setQuery(''); searchRef.current?.focus(); }}><X size={14} /></button>
               : <kbd>/</kbd>}
           </label>
-          <PriorityMenu value={prio} onChange={setPrio}
-            counts={all.reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1 }), { '': all.length })} />
         </div>
       </header>
 
       <div className="iss-filters" role="group" aria-label="Filter and sort">
-        <select aria-label="Type" data-on={type ? true : undefined} value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">All types</option>
-          <option value="task">Task</option>
-          <option value="bug">Bug</option>
-          <option value="story">Story</option>
-          <option value="epic">Epic</option>
-        </select>
-        <select aria-label="Assignee" data-on={assignee ? true : undefined} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-          <option value="">Anyone</option>
-          <option value="none">Unassigned</option>
-          {members.map((m) => <option key={m.userId} value={m.userId}>{m.user.name}</option>)}
-        </select>
+          <PriorityMenu value={prio} onChange={setPrio}
+            counts={all.reduce<Record<string, number>>((n, i) => ({ ...n, [i.priority]: (n[i.priority] ?? 0) + 1 }), { '': all.length })} />
+        <FilterMenu label="Type" icon={<Shapes size={15} />} value={type} onChange={setType}
+          options={[['', 'All types'], ['task', 'Task'], ['bug', 'Bug'], ['story', 'Story'], ['epic', 'Epic']]} />
+        <FilterMenu label="Assignee" icon={<UserRound size={15} />} value={assignee} onChange={setAssignee}
+          options={[['', 'Anyone'], ['none', 'Unassigned'], ...members.map((m): [string, string] => [m.userId, m.user.name])]} />
         {labels.length > 0 && (
-          <select aria-label="Label" data-on={label ? true : undefined} value={label} onChange={(e) => setLabel(e.target.value)}>
-            <option value="">All labels</option>
-            {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          <FilterMenu label="Label" icon={<Tag size={15} />} value={label} onChange={setLabel}
+            options={[['', 'All labels'], ...labels.map((l): [string, string] => [l.id, l.name])]} />
         )}
         {filtering && <button type="button" onClick={clear}>Clear filters</button>}
-        <label>
-          Sort
-          <select value={sort} data-on={sort ? true : undefined} onChange={(e) => setSort(e.target.value)}>
-            {Object.entries(SORTS).map(([value, [name]]) => <option key={value} value={value}>{name}</option>)}
-          </select>
-        </label>
+        <FilterMenu label="Sort" icon={<ArrowUpDown size={15} />} value={sort} onChange={setSort}
+          options={Object.entries(SORTS).map(([value, [name]]): [string, string] => [value, name])} />
       </div>
+
+      {all.length > 0 && (() => {
+        const done = all.filter((i) => i.status === 'done').length;
+        return (
+          <section className="iss-progress" aria-label="Progress">
+            <p><strong>{Math.round((done / all.length) * 100)}%</strong><span>{done} of {all.length} done</span></p>
+            <div aria-hidden="true">
+              {(['done', 'in_review', 'in_progress', 'to_do'] as const).map((k) => <i key={k} data-status={k} style={{ flexGrow: all.filter((i) => i.status === k).length }} />)}
+            </div>
+            <ul>
+              {(['done', 'in_review', 'in_progress', 'to_do'] as const).map((k) => <li key={k} data-status={k}>{STATUS_LABELS[k]} <b>{all.filter((i) => i.status === k).length}</b></li>)}
+            </ul>
+          </section>
+        );
+      })()}
 
       <div className="iss-body">
         {failed && <ErrorBanner message={failed} />}
@@ -255,11 +257,12 @@ function IssuesPage() {
           if (filtering && !list.length) return null;
           // Done stays folded unless it is being searched or holds the open issue.
           const open = status !== 'done' || showDone || !!needle || refined || list.some((i) => i.id === issueId);
+          const Icon = STATUS_ICON[status];
           return (
             <section key={status} className="iss-group" data-status={status}>
               <h2>
                 <button type="button" disabled={status !== 'done'} aria-expanded={open} onClick={() => setShowDone(!showDone)}>
-                  <StageDial status={status} />{STATUS_LABELS[status]}<b key={list.length}>{list.length}</b>
+                  <span className="iss-ico"><Icon size={16} aria-hidden="true" /></span>{STATUS_LABELS[status]}<b key={list.length}>{list.length}</b>
                   {status === 'done' && <ChevronDown size={16} />}
                 </button>
               </h2>
