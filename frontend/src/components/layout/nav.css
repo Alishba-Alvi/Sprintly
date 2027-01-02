@@ -67,3 +67,12 @@
   .nv-row, .nv-head { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .nv, .nv * { transition: none !important; } }
+
+/* Roomier rows, a clear marker for where you are, and quiet press feedback */
+.nv .nv-row { position: relative; min-height: 36px; }
+.nv .nv-row.active::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: #7c2438; }
+.nv .nv-row:active, .nv .nv-create:active { scale: 0.98; }
+.nv .nv-row .nv-mark { transition: scale 0.15s; }
+.nv .nv-row:hover .nv-mark { scale: 1.08; }
+.nv-projects .nv-row small { padding: 1px 6px; border-radius: 99px; background: #f4eef0; }
+@media (prefers-reduced-motion: reduce) { .nv * { transition: none !important; scale: none !important; } }

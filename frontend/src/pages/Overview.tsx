@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   CircleCheck,
+  ArrowRight,
   ClipboardList,
   Eye,
   PartyPopper,
@@ -37,9 +38,9 @@ const STATUS = {
 const KEYS = Object.keys(STATUS) as Issue['status'][]
 // The one allowed next step for each status.
 const NEXT = {
-  to_do: ['in_progress', 'Start', Play],
-  in_progress: ['in_review', 'Send to review', Eye],
-  in_review: ['done', 'Mark done', Check],
+  to_do: ['in_progress', 'Start', Play, 'Start'],
+  in_progress: ['in_review', 'Send to review', Eye, 'Review'],
+  in_review: ['done', 'Mark done', Check, 'Done'],
 } as const
 type Note = { text: string; kind: 'step' | 'done' | 'milestone' | 'error' }
 const day = (v: string) =>
@@ -78,6 +79,7 @@ export default function Overview() {
   }, [note])
   const [mineOnly, setMineOnly] = useState(false)
   const [all, setAll] = useState(false)
+  const [allAlerts, setAllAlerts] = useState(false)
   const tableBox = useRef<HTMLDivElement>(null)
   const sliding = useRef(false)
   function toggleAll() {
@@ -366,10 +368,10 @@ export default function Overview() {
       </div>
 
       {loading && !failed && (
-        <div className="ov-wait" aria-label="Loading your work">
-          <i />
-          <i />
-          <i />
+        <div className="ov-wait" role="status" aria-label="Loading your work">
+          {['tile', 'tile', 'tile', 'tile', 'wide', 'side'].map((kind, n) => (
+            <i key={n} className={kind} />
+          ))}
         </div>
       )}
       {!loading && !failed && (
@@ -412,11 +414,14 @@ export default function Overview() {
             <section aria-label="Project overview">
               <h2>Project overview</h2>
               {projects && !projects.length && (
-                <p className="ov-none">
-                  No projects yet.{' '}
-                  <Link to={{ search: '?new=project' }}>Create your first</Link>
-                  .
-                </p>
+                <div className="ov-blank">
+                  <Folder size={28} aria-hidden="true" />
+                  <strong>No projects yet</strong>
+                  <p>Projects hold your tasks, sprints and team.</p>
+                  <Link className="ov-btn main" to={{ search: '?new=project' }}>
+                    Create your first project
+                  </Link>
+                </div>
               )}
               <div className="ov-projects">
                 {shown.map((r) => {
@@ -488,20 +493,25 @@ export default function Overview() {
                                   </span>
                                 ),
                             )}
-                            {outside > 0 && (
-                              <small title="Tasks in this project that are not in the active sprint">
-                                +{outside} outside sprint
-                              </small>
-                            )}
                           </span>
+                          {outside > 0 && (
+                            <span className="ov-pj-outside">
+                              {outside} more {outside === 1 ? 'task' : 'tasks'} outside this sprint
+                            </span>
+                          )}
                         </>
                       ) : (
                         <span className="ov-pj-empty">
-                          {outside > 0
-                            ? `Nothing in this sprint yet. ${outside} ${outside === 1 ? 'task is' : 'tasks are'} outside it.`
-                            : r.sprint
-                              ? 'Nothing in this sprint yet'
-                              : 'No tasks yet. Open the board to add one.'}
+                          <span>
+                            {outside > 0
+                              ? `Nothing in this sprint yet. ${outside} ${outside === 1 ? 'task is' : 'tasks are'} outside it.`
+                              : r.sprint
+                                ? 'Nothing in this sprint yet'
+                                : 'No tasks yet'}
+                          </span>
+                          <b>
+                            Open board <ArrowRight size={13} aria-hidden="true" />
+                          </b>
                         </span>
                       )}
                     </Link>
@@ -601,7 +611,7 @@ export default function Overview() {
                           />
                         ) : (
                           (() => {
-                            const [, label, Icon] = NEXT[i.status]
+                            const [, label, Icon, short] = NEXT[i.status]
                             return (
                               <button
                                 type="button"
@@ -611,7 +621,8 @@ export default function Overview() {
                                 disabled={moving.isLoading}
                                 onClick={() => advance(i)}
                               >
-                                <Icon size={13} />
+                                <Icon size={13} aria-hidden="true" />
+                                <span>{short}</span>
                               </button>
                             )
                           })()
@@ -648,6 +659,9 @@ export default function Overview() {
           <aside>
             <section className="ov-card">
               <h2>Task progress</h2>
+              <p className="ov-hint">
+                {count('done')} of {issues.length} {issues.length === 1 ? 'task' : 'tasks'} completed
+              </p>
               <div className="ov-gauge">
                 <svg viewBox="0 0 200 110" aria-hidden="true">
                   <path d="M16 100 A84 84 0 0 1 184 100" className="base" />
@@ -692,7 +706,8 @@ export default function Overview() {
                     >
                       <i />
                       {STATUS[k]}
-                      <b title={`${count(k)} tasks`}>{Math.round(share(k))}%</b>
+                      <small>{count(k)}</small>
+                      <b>{Math.round(share(k))}%</b>
                     </button>
                   </li>
                 ))}
@@ -700,23 +715,40 @@ export default function Overview() {
             </section>
 
             <section className="ov-card">
-              <h2>Needs attention</h2>
+              <h2>
+                Needs attention
+                {attention.length > 0 && <small>{attention.length}</small>}
+              </h2>
               <p className="ov-hint">High priority, or untouched for a week.</p>
-              <ol className="ov-feed">
-                {attention.slice(0, 5).map(({ i, why }) => (
-                  <li key={i.id} className={i.status}>
+              <ol className="ov-alerts">
+                {(allAlerts ? attention : attention.slice(0, 4)).map(({ i, why }) => (
+                  <li key={i.id} className={i.priority}>
                     <Link to={`/projects/${i.projectId}/issues/${i.id}`}>
-                      <strong>{i.title}</strong>
+                      <strong title={i.title}>{i.title}</strong>
                       <small>
-                        {i.key} · {why}
-                        {i.assigneeId ? '' : ' · unassigned'}
+                        {i.key}
+                        <em>{why}</em>
+                        {!i.assigneeId && <span>unassigned</span>}
                       </small>
                     </Link>
                   </li>
                 ))}
               </ol>
+              {attention.length > 4 && (
+                <button
+                  type="button"
+                  className="ov-link"
+                  aria-expanded={allAlerts}
+                  onClick={() => setAllAlerts(!allAlerts)}
+                >
+                  {allAlerts ? 'Show less' : `Show ${attention.length - 4} more`}
+                </button>
+              )}
               {!attention.length && (
-                <p className="ov-none">All clear right now.</p>
+                <p className="ov-clear">
+                  <CircleCheck size={18} aria-hidden="true" />
+                  All clear right now.
+                </p>
               )}
             </section>
 
