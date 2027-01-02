@@ -27,7 +27,7 @@ const EMPTY: Record<IssueStatus, string> = {
 };
 const STATUS_ICON = { to_do: CircleDashed, in_progress: CirclePlay, in_review: ScanEye, done: CircleCheckBig };
 const PRIO_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
-const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
+const TABS = ['All', 'Mine'] as const;
 type Tab = (typeof TABS)[number];
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 const SORTS: Record<string, [string, ((a: Issue, b: Issue) => number) | undefined]> = {
@@ -90,8 +90,6 @@ function IssuesPage() {
   const inTab: Record<Tab, (i: Issue) => boolean> = {
     All: () => true,
     Mine: (i) => i.assigneeId === me,
-    Bugs: (i) => i.type === 'bug',
-    Unassigned: (i) => !i.assigneeId,
   };
   const needle = query.trim().toLowerCase();
   const refined = !!(type || assignee || label);
