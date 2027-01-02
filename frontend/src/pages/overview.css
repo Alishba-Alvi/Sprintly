@@ -425,3 +425,26 @@
 /* "You" reads the same size in the table and in activity */
 .ov .ov-table td, .ov .ov-feed li { font-size: 13.5px; }
 .ov .ov-feed li strong { font-weight: 600; }
+
+/* Tasks table: title on top, key underneath */
+@media (min-width: 1101px) {
+  .ov .ov-table th:first-child { width: 42%; }
+  .ov .ov-table td a { display: block; }
+  .ov .ov-table .ov-title,
+  .ov .ov-table .ov-key { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Everyone / My tasks */
+.ov .ov-who { gap: 2px; padding: 3px; border-radius: 10px; background: #f1f1f3; }
+.ov .ov-who button { padding: 6px 14px; border-radius: 8px; background: transparent; color: #5c5763; transition: background 0.18s, color 0.18s, scale 0.12s; }
+.ov .ov-who button:hover { background: #e7e7ea; color: #1f1d20; }
+.ov .ov-who button[aria-pressed='true'] { background: #7c2438; color: #fff; box-shadow: 0 1px 3px rgba(38, 25, 30, 0.2); }
+
+/* Show all / Show less */
+.ov .ov-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 10px; border-radius: 8px; background: transparent; color: #7c2438; transition: background 0.18s, scale 0.12s; }
+.ov .ov-more:hover { background: #f6ecee; }
+.ov .ov-who button:active, .ov .ov-more:active { scale: 0.97; }
+
+/* Even badges and icons */
+.ov .ov-table :is(.ov-pill, .ov-status) { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; }
+.ov .ov-table .ov-finished { display: block; box-sizing: border-box; width: 28px; height: 28px; padding: 4px; }

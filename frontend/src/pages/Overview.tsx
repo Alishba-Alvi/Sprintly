@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Check, ChevronDown, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Hourglass, Folder, Plus, UserRoundX } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, CircleCheck, ClipboardList, Eye, PartyPopper, Play, Hourglass, Folder, Plus, UserRoundX } from 'lucide-react';
 import { api, useGetMyProjectsQuery, useListSprintsQuery, useTransitionIssueMutation, type Issue } from '../app/api';
 import type { RootState } from '../app/store';
 import { CountUp } from './Delight';
@@ -241,7 +241,7 @@ export default function Overview() {
               <tbody>
                 {(all ? rowsList : rowsList.slice(0, 8)).map((i) => (
                   <tr key={i.id}>
-                    <td><Link to={`/projects/${i.projectId}/issues/${i.id}`}><span className="ov-key">{i.key}</span>{i.title}</Link></td>
+                    <td><Link title={i.title} to={`/projects/${i.projectId}/issues/${i.id}`}><span className="ov-title">{i.title}</span><span className="ov-key">{i.key}</span></Link></td>
                     <td>{day(i.updatedAt)}</td>
                     <td><span className={`ov-pill ${i.priority}`}>{i.priority}</span></td>
                     <td>{i.assigneeId === me ? 'You' : i.assigneeId ? 'Teammate' : <span className="ov-nobody" title="Unassigned" role="img" aria-label="Unassigned">–</span>}</td>
@@ -264,7 +264,12 @@ export default function Overview() {
               </tbody>
             </table>
             {!rowsList.length && <p className="ov-none">{mineOnly ? 'None of these are assigned to you.' : recent.length ? 'No tasks match this metric.' : 'No tasks yet. Create one to get started.'}</p>}
-            {rowsList.length > 8 && <button type="button" className="ov-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rowsList.length}`}</button>}
+            {rowsList.length > 8 && (
+              <button type="button" className="ov-more" aria-expanded={all} onClick={() => setAll(!all)}>
+                {all ? 'Show less' : `Show all ${rowsList.length}`}
+                {all ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+              </button>
+            )}
           </section>
         </div>
 
