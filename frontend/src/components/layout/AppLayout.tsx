@@ -2,7 +2,6 @@ import { Outlet, useLocation, useParams, useSearchParams } from 'react-router-do
 import { Sidebar } from './Sidebar';
 import { ProjectTabs } from './ProjectTabs';
 import { CreateProjectModal } from '../CreateProjectModal';
-import { CommandPalette } from '../CommandPalette';
 
 export function AppLayout() {
   const location = useLocation();
@@ -25,7 +24,6 @@ export function AppLayout() {
         </div>
       </main>
       {search.get('new') === 'project' && <CreateProjectModal onClose={closeModal} />}
-      <CommandPalette />
       <style>{`
         .route-transition {
           animation: route-enter 0.28s ease-out;

@@ -9,6 +9,7 @@ import {
 import { useProjectRole } from '../hooks/useProjectRole';
 import { BookmarkSimple, Bug, CheckSquare, Lightning, X } from '@phosphor-icons/react';
 import BoardPage from './BoardPage';
+import { ConfirmDialog } from '../components/issues/ConfirmDialog';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import '../components/createProjectModal.css';
 import './createIssue.css';
@@ -31,9 +32,10 @@ function CreateIssuePage() {
   const location = useLocation();
   const dialog = useRef<HTMLDialogElement>(null);
   // Back to wherever the person came from; a typed URL lands on the board.
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const close = () => {
-    if ((title.trim() || description.trim()) && !window.confirm('Discard this issue? What you typed will be lost.')) return;
-    leave();
+    if (title.trim() || description.trim()) setConfirmDiscard(true);
+    else leave();
   };
   const leave = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
 
@@ -206,6 +208,10 @@ function CreateIssuePage() {
               <button type="submit" className="cpm-primary" disabled={!title.trim() || isLoading}>{isLoading ? 'Creating…' : 'Create'}</button>
             </footer>
           </form>
+          {confirmDiscard && (
+            <ConfirmDialog title="Discard this issue?" text="What you typed will be lost." action="Discard"
+              cancelLabel="Keep editing" onConfirm={leave} onCancel={() => setConfirmDiscard(false)} />
+          )}
         </dialog>
       )}
     </>
