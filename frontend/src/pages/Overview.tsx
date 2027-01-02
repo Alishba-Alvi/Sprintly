@@ -719,7 +719,9 @@ export default function Overview() {
                 Needs attention
                 {attention.length > 0 && <small>{attention.length}</small>}
               </h2>
-              <p className="ov-hint">High priority, or untouched for a week.</p>
+              {attention.length > 0 && (
+                <p className="ov-hint">High priority, or untouched for a week.</p>
+              )}
               <ol className="ov-alerts">
                 {(allAlerts ? attention : attention.slice(0, 4)).map(({ i, why }) => (
                   <li key={i.id} className={i.priority}>
@@ -745,14 +747,17 @@ export default function Overview() {
                 </button>
               )}
               {!attention.length && (
-                <p className="ov-clear">
-                  <CircleCheck size={18} aria-hidden="true" />
-                  All clear right now.
-                </p>
+                <div className="ov-clear">
+                  <span aria-hidden="true">
+                    <Check size={18} strokeWidth={2.5} />
+                  </span>
+                  <strong>All clear</strong>
+                  <p>No high priority tasks, and nothing idle for a week.</p>
+                </div>
               )}
             </section>
 
-            <section className="ov-card">
+            <section className="ov-card ov-activity">
               <h2>Latest activity</h2>
               <ol className="ov-feed ov-log soft-scroll">
                 {recent.slice(0, 6).map((i) => (
