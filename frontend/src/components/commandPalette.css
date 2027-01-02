@@ -1,0 +1,37 @@
+.cp {
+  width: min(560px, calc(100vw - 32px));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 24px 60px rgba(31, 29, 32, 0.22);
+}
+.cp::backdrop { background: rgba(31, 29, 32, 0.35); }
+.cp-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  outline: 0;
+}
+.cp-list { max-height: 50vh; overflow-y: auto; margin: 0; padding: 6px; list-style: none; }
+.cp-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cp-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-list small { flex: none; color: var(--text-secondary); }
+.cp-list li[aria-selected='true'] { background: var(--accent); color: #fff; }
+.cp-list li[aria-selected='true'] small { color: #fff; }
+.cp-note { margin: 0; padding: 4px 18px 14px; color: var(--text-secondary); }
