@@ -87,6 +87,7 @@ async update(projectId: string, dto: UpdateProjectDto): Promise<Project> {
   if (dto.name !== undefined) {
     project.name = dto.name;
   }
+  if (dto.deadline !== undefined) project.deadline = dto.deadline;
   if (dto.description !== undefined) {
     project.description = dto.description;
   }

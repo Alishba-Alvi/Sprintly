@@ -4,6 +4,7 @@ import { Repository, DataSource, Not } from 'typeorm';
 import { Sprint } from './sprint.entity';
 import { Issue } from '../issues/issue.entity';
 import { CreateSprintDto } from './create-sprint.dto';
+import { UpdateSprintDto } from './update-sprint.dto';
 
 @Injectable()
 export class SprintsService {
@@ -45,6 +46,33 @@ export class SprintsService {
       await manager.update(Issue, { sprintId: id, status: Not('done') }, { sprintId: null });
       sprint.status = 'completed';
       return manager.save(sprint);
+    });
+  }
+
+  async update(projectId: string, id: string, dto: UpdateSprintDto) {
+    const sprint = await this.findOne(projectId, id);
+    if (sprint.status === 'completed') throw new ConflictException('A completed sprint cannot be edited');
+    Object.assign(sprint, dto);
+    if (!sprint.name?.trim()) throw new BadRequestException('Sprint name is required');
+    if (new Date(sprint.endDate) < new Date(sprint.startDate)) {
+      throw new BadRequestException('End date cannot be before start date');
+    }
+    return this.sprints.save(sprint);
+  }
+
+  async archive(projectId: string, id: string) {
+    const sprint = await this.findOne(projectId, id);
+    if (sprint.status !== 'completed') throw new ConflictException('Only a completed sprint can be archived');
+    sprint.isArchived = true;
+    return this.sprints.save(sprint);
+  }
+
+  async remove(projectId: string, id: string) {
+    const sprint = await this.findOne(projectId, id);
+    if (sprint.status !== 'planned') throw new ConflictException('Only a planned sprint can be deleted');
+    await this.dataSource.transaction(async (manager) => {
+      await manager.update(Issue, { sprintId: id }, { sprintId: null });
+      await manager.remove(sprint);
     });
   }
 

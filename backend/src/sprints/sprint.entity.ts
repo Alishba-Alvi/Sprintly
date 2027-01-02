@@ -30,6 +30,12 @@ export class Sprint {
   @Column({ type: 'varchar', default: 'planned' })
   status!: SprintStatus;
 
+  @Column({ type: 'text', nullable: true })
+  description!: string | null;
+
+  @Column({ default: false })
+  isArchived!: boolean;
+
   @CreateDateColumn()
   createdAt!: Date;
 }

@@ -21,6 +21,9 @@ export class Project {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  @Column({ type: 'date', nullable: true })
+  deadline!: string | null;
+
   @Column({ default: false })
   isArchived!: boolean;
 

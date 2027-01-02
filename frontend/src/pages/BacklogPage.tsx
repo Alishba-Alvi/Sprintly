@@ -1,3 +1,4 @@
+import { SprintManager } from './SprintManager';
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, Link } from 'react-router-dom';
@@ -352,6 +353,7 @@ export default function BacklogPage() {
           <h1>Sprint planning</h1>
           <p>Choose what goes into the next sprint.</p>
         </div>
+        <SprintManager projectId={projectId} issues={all} canManage={isLead} />
         {isLead && <button type="button" className="bl-btn primary bl-new" onClick={openForm}><Plus size={16} aria-hidden="true" />New sprint</button>}
       </header>
 

@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class UpdateProjectDto {
   @IsOptional()
@@ -10,6 +10,9 @@ export class UpdateProjectDto {
   @IsString()
   @MaxLength(1000)
   description?: string;
+  @IsOptional()
+  @IsDateString()
+  deadline?: string | null;
   // no `key` field on purpose — BR-1 says it's immutable once set.
   // as long as your global ValidationPipe has `whitelist: true`, a client
   // sending `key` in the body gets it silently stripped before this DTO

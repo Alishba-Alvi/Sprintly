@@ -31,6 +31,7 @@ interface Project {
   key: string
   name: string
   description: string | null
+  deadline?: string | null
   isArchived: boolean
   createdAt: string
 }
@@ -54,6 +55,8 @@ export interface Label {
 }
 
 export interface Sprint {
+  description: string | null;
+  isArchived: boolean;
   id: string
   name: string
   startDate: string
@@ -355,7 +358,7 @@ export const api = createApi({
     }),
     updateProject: builder.mutation<
       Project,
-      { projectId: string; name?: string; description?: string }
+      { projectId: string; name?: string; deadline?: string | null; description?: string }
     >({
       query: ({ projectId, ...body }) => ({
         url: `projects/${projectId}`,
@@ -428,6 +431,10 @@ export const api = createApi({
     createSprint: builder.mutation<Sprint, { projectId: string; name: string; startDate: string; endDate: string }>({
       query: ({ projectId, ...body }) => ({ url: `projects/${projectId}/sprints`, method: 'POST', body }),
       invalidatesTags: ['Sprint'],
+    }),
+    manageSprint: builder.mutation<unknown, { projectId: string; sprintId: string; method: 'PATCH' | 'POST' | 'DELETE'; path?: string; body?: object }>({
+      query: ({ projectId, sprintId, method, path = '', body }) => ({ url: `/projects/${projectId}/sprints/${sprintId}${path}`, method, body }),
+      invalidatesTags: ['Sprint', 'Issue'],
     }),
     changeSprint: builder.mutation<Sprint, { projectId: string; sprintId: string; action: 'start' | 'complete' }>({
       query: ({ projectId, sprintId, action }) => ({
@@ -597,6 +604,7 @@ export const {
   useListSprintsQuery,
   useCreateSprintMutation,
   useChangeSprintMutation,
+  useManageSprintMutation,
   useGetBoardQuery,
   useGetIssueQuery,
   useCreateIssueMutation,
