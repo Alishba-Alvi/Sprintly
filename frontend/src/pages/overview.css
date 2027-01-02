@@ -464,3 +464,13 @@
 .ov .ov-more svg { color: #7c2438; }
 .ov .ov-who button:focus-visible,
 .ov .ov-more:focus-visible { outline: 2px solid #7c2438; outline-offset: -2px; }
+
+/* Footer control: left-aligned with the task names */
+.ov .ov-table .ov-more { justify-content: flex-start; align-items: center; gap: 6px; height: auto; padding: 12px 6px; border-top: 1px solid #ecebef; font-size: 13px; font-weight: 500; line-height: 16px; color: #3f3a44; transition: background 0.18s, color 0.18s; }
+.ov .ov-table .ov-more:hover { background: #f8f7f9; color: #7c2438; }
+.ov .ov-table .ov-more svg { flex: none; color: currentColor; transition: rotate 0.2s ease; }
+.ov .ov-table .ov-more[aria-expanded='true'] svg { rotate: 180deg; }
+.ov .ov-table .ov-more:focus-visible { outline: 2px solid #7c2438; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .ov .ov-table .ov-more svg { transition: none; }
+}
