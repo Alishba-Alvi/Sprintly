@@ -125,7 +125,7 @@ export default function AuthPage() {
     try {
       await register({ name, email: regEmail, password: regPassword }).unwrap();
       setRegistered(true);
-    } catch (err) {
+    } catch {
       // surfaced via registerError
     }
   };

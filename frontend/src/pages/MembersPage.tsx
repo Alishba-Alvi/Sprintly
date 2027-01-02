@@ -164,7 +164,7 @@ function MembersPage() {
     try {
       await addMember({ projectId: projectId!, userId: foundUser.id, projectRole: role }).unwrap();
       setEmail('');
-    } catch (err) {
+    } catch {
       // handled by addError
     }
   };
@@ -208,7 +208,7 @@ function MembersPage() {
         description: editDescription,
       }).unwrap();
       setIsEditingProject(false);
-    } catch (err) {
+    } catch {
       // surfaced via updateProjectError
     }
   };

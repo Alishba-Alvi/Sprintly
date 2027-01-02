@@ -61,7 +61,7 @@ Last updated: 2026-12-25
 
 ### Next
 
-1. **More tests**: registration, token refresh, issue and project services, and e2e tests.
+1. **More tests**: token refresh, issue and project services, and e2e tests.
 
 ---
 
