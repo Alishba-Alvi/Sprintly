@@ -477,3 +477,7 @@
 
 .ov .ov-table .ov-more { color: #2b262e; font-weight: 500; }
 .ov .ov-table .ov-more:hover { background: #f1f1f3; }
+
+.ov .ov-table button.ov-more,
+.ov .ov-table button.ov-more[aria-expanded='true'] { background: transparent; color: #7c2438; font-weight: 500; justify-content: flex-start; padding: 12px 6px; margin: 0; }
+.ov .ov-table button.ov-more:hover { background: #faf4f5; }
