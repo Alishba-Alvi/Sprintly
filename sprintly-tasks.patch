@@ -1,0 +1,531 @@
+diff --git a/backend/src/issues/dto/create-issue.dto.ts b/backend/src/issues/dto/create-issue.dto.ts
+index c1e5b2d..19eae00 100644
+--- a/backend/src/issues/dto/create-issue.dto.ts
++++ b/backend/src/issues/dto/create-issue.dto.ts
+@@ -1,7 +1,10 @@
+ import { IsString, IsIn, MinLength, MaxLength, IsOptional, IsUUID } from 'class-validator';
++import { Transform } from 'class-transformer';
+ import type { IssueType, IssuePriority } from '../issue.entity';
+ 
+ export class CreateIssueDto {
++  // Trimmed first, so a title of only spaces counts as empty.
++  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+   @IsString()
+   @MinLength(1)
+   @MaxLength(200)
+diff --git a/backend/src/issues/dto/update-issue.dto.ts b/backend/src/issues/dto/update-issue.dto.ts
+index 0cdba01..9e64828 100644
+--- a/backend/src/issues/dto/update-issue.dto.ts
++++ b/backend/src/issues/dto/update-issue.dto.ts
+@@ -1,8 +1,13 @@
+-import { IsString, IsIn, MinLength, MaxLength, IsOptional, IsUUID } from 'class-validator';
++import { IsString, IsIn, MinLength, MaxLength, IsOptional, IsUUID, ValidateIf } from 'class-validator';
++import { Transform } from 'class-transformer';
+ import type { IssueType, IssuePriority } from '../issue.entity';
+ 
++// Unlike IsOptional, this still validates null: these columns cannot be cleared.
++const ifSent = () => ValidateIf((_, value) => value !== undefined);
++
+ export class UpdateIssueDto {
+-  @IsOptional()
++  @ifSent()
++  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+   @IsString()
+   @MinLength(1)
+   @MaxLength(200)
+@@ -12,11 +17,11 @@ export class UpdateIssueDto {
+   @IsString()
+   description?: string;
+ 
+-  @IsOptional()
++  @ifSent()
+   @IsIn(['task', 'bug', 'story', 'epic'])
+   type?: IssueType;
+ 
+-  @IsOptional()
++  @ifSent()
+   @IsIn(['low', 'medium', 'high', 'critical'])
+   priority?: IssuePriority;
+ 
+diff --git a/backend/src/issues/issue-dto.spec.ts b/backend/src/issues/issue-dto.spec.ts
+new file mode 100644
+index 0000000..d9b1ed3
+--- /dev/null
++++ b/backend/src/issues/issue-dto.spec.ts
+@@ -0,0 +1,23 @@
++import { plainToInstance } from 'class-transformer';
++import { validate } from 'class-validator';
++import { CreateIssueDto } from './dto/create-issue.dto';
++import { UpdateIssueDto } from './dto/update-issue.dto';
++
++const invalid = async <T extends object>(dto: new () => T, body: object) =>
++  (await validate(plainToInstance(dto, body))).map((e) => e.property);
++
++describe('issue input validation', () => {
++  it('rejects a title made only of spaces', async () => {
++    expect(await invalid(CreateIssueDto, { title: '   ', type: 'task', priority: 'low' })).toEqual(['title']);
++    expect(await invalid(UpdateIssueDto, { title: '   ' })).toEqual(['title']);
++  });
++
++  it('rejects null for fields that cannot be cleared', async () => {
++    expect(await invalid(UpdateIssueDto, { title: null, type: null, priority: null })).toEqual(['title', 'type', 'priority']);
++  });
++
++  it('trims titles and still allows partial updates and unassigning', async () => {
++    expect(plainToInstance(UpdateIssueDto, { title: '  Fix login  ' }).title).toBe('Fix login');
++    expect(await invalid(UpdateIssueDto, { assigneeId: null, epicId: null })).toEqual([]);
++  });
++});
+diff --git a/frontend/src/components/issues/Conversation.tsx b/frontend/src/components/issues/Conversation.tsx
+index d59b0a9..08da3da 100644
+--- a/frontend/src/components/issues/Conversation.tsx
++++ b/frontend/src/components/issues/Conversation.tsx
+@@ -24,7 +24,8 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
+   const me = user?.id;
+   const { data: members } = useGetProjectMembersQuery(projectId);
+   const comments = useListCommentsQuery({ projectId, issueId, page: 1, limit: 100 });
+-  const activity = useListActivityQuery({ projectId, issueId, page: 1, limit: 20 });
++  const [depth, setDepth] = useState(20);
++  const activity = useListActivityQuery({ projectId, issueId, page: 1, limit: depth });
+   const [create, creating] = useCreateCommentMutation();
+   const [update] = useUpdateCommentMutation();
+   const [remove] = useDeleteCommentMutation();
+@@ -36,6 +37,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
+   const box = useRef<HTMLTextAreaElement>(null);
+   const [open, setOpen] = useState<string[]>([]);
+ 
++  const shownTab = history ? activity : comments;
+   const events = activity.currentData?.total ?? 0;
+   const notes = comments.currentData?.total ?? 0;
+   const items = (history
+@@ -107,7 +109,16 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
+ 
+       <ol>
+         {!history && comments.currentData && !notes && <li className="cv-empty"><ChatCircleDots size={34} weight="duotone" />It’s quiet here. Start the conversation!</li>}
+-        {items.length > 0 && items.length < (history ? events : notes) && <li className="cv-more">Showing the latest {items.length} of {history ? events : notes}</li>}
++        {shownTab.isFetching && !shownTab.currentData && <li className="cv-wait" aria-label="Loading"><i /><i /><i /></li>}
++        {shownTab.isError && (
++          <li className="cv-fail" role="alert">Couldn’t load {history ? 'the history' : 'comments'}. <button type="button" onClick={() => void shownTab.refetch()}>Try again</button></li>
++        )}
++        {items.length > 0 && items.length < (history ? events : notes) && (
++          <li className="cv-more">
++            Showing the latest {items.length} of {history ? events : notes}
++            {history && depth < 100 && <> · <button type="button" onClick={() => setDepth(Math.min(depth + 40, 100))}>Show older</button></>}
++          </li>
++        )}
+         {items.map(({ at, comment, event }, i) => {
+           const divider = (i === 0 || day(items[i - 1].at) !== day(at)) && <li className="cv-day">{day(at)}</li>;
+           if (event) {
+@@ -126,7 +137,9 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
+             const who = resolveMemberName(event.actorId, members);
+             const what = event.action === 'created' ? 'created this'
+               : event.action === 'status_changed' ? `moved this to ${status(event.toValue)}`
+-              : event.action === 'assigned' ? (event.toValue ? `assigned ${resolveMemberName(event.toValue, members)}` : 'removed the assignee')
++              : event.action === 'assigned' ? (!event.toValue ? `unassigned ${resolveMemberName(event.fromValue, members)}`
++                : event.fromValue ? `reassigned this from ${resolveMemberName(event.fromValue, members)} to ${resolveMemberName(event.toValue, members)}`
++                : `assigned ${resolveMemberName(event.toValue, members)}`)
+               : 'updated this';
+             const Icon = event.action === 'created' ? Sparkle : event.action === 'status_changed' ? ArrowsLeftRight : event.action === 'assigned' ? UserPlus : PencilSimple;
+             return (
+@@ -173,11 +186,11 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
+           {failed && <p role="alert">{failed}</p>}
+           {editing && <p className="cv-editing">Editing message <button type="button" onClick={() => { setEditing(null); setText(''); }}>Cancel</button></p>}
+           <div className="cv-box">
+-            <textarea ref={box} rows={1} aria-label="Comment" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)}
++            <textarea ref={box} rows={1} maxLength={5000} aria-label="Comment" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)}
+               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+             <button type="submit" aria-label={editing ? 'Save comment' : 'Send comment'} disabled={!text.trim() || creating.isLoading}><PaperPlaneRight size={16} weight="fill" /></button>
+           </div>
+-          <p className="cv-hint">Enter to send · Shift + Enter for a new line</p>
++          <p className="cv-hint">{text.length > 4500 ? `${text.length}/5000 characters` : 'Enter to send · Shift + Enter for a new line'}</p>
+         </form>
+       )}
+       {doomed && (
+diff --git a/frontend/src/components/issues/conversation.css b/frontend/src/components/issues/conversation.css
+index 28c11f4..72d501a 100644
+--- a/frontend/src/components/issues/conversation.css
++++ b/frontend/src/components/issues/conversation.css
+@@ -90,3 +90,11 @@
+ @keyframes cv-float { 50% { translate: 0 -5px; } }
+ @media (hover: none) { .cv-note > span { opacity: 1; scale: 1; } }
+ @media (prefers-reduced-motion: reduce) { .cv *, .cv *::before { animation: none !important; transition: none !important; } }
++
++.cv-wait { display: grid; gap: 10px; }
++.cv-wait i { height: 34px; border-radius: 10px; background: #f3f1f3; animation: cv-wait 1s ease-in-out infinite alternate; }
++.cv-wait i:nth-child(2) { width: 70%; }
++@keyframes cv-wait { to { opacity: 0.45; } }
++.cv-fail { padding: 10px 12px; border-radius: 10px; background: #fdeef0; color: #9b1c31; font-size: 13px; }
++.cv-fail button, .cv-more button { border: 0; padding: 0; background: none; font: 600 12.5px var(--font-sans); color: #7c2438; cursor: pointer; }
++@media (prefers-reduced-motion: reduce) { .cv-wait i { animation: none; } }
+diff --git a/frontend/src/pages/CreateIssuePage.tsx b/frontend/src/pages/CreateIssuePage.tsx
+index 895bcc4..8a11ed6 100644
+--- a/frontend/src/pages/CreateIssuePage.tsx
++++ b/frontend/src/pages/CreateIssuePage.tsx
+@@ -97,8 +97,8 @@ function CreateIssuePage() {
+       const result = await createIssue({
+         projectId: projectId!,
+         body: {
+-          title,
+-          description: description || undefined,
++          title: title.trim(),
++          description: description.trim() || undefined,
+           type,
+           priority,
+           epicId: type !== 'epic' && epicId ? epicId : undefined,
+@@ -139,7 +139,11 @@ function CreateIssuePage() {
+ 
+               <label className="cpm-field">
+                 <span>Title</span>
+-                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="What needs doing?" autoComplete="off" required />
++                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="What needs doing?" autoComplete="off" required
++                  aria-invalid={title !== '' && !title.trim()} aria-describedby="cim-title-hint" />
++                <small id="cim-title-hint" className="cim-hint" data-bad={title !== '' && !title.trim() ? true : undefined}>
++                  {title !== '' && !title.trim() ? 'A title can’t be only spaces.' : title.length > 150 ? `${title.length}/200` : ''}
++                </small>
+               </label>
+ 
+               <label className="cpm-field">
+diff --git a/frontend/src/pages/IssueDetailPage.tsx b/frontend/src/pages/IssueDetailPage.tsx
+index e22e958..442edca 100644
+--- a/frontend/src/pages/IssueDetailPage.tsx
++++ b/frontend/src/pages/IssueDetailPage.tsx
+@@ -4,11 +4,12 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
+ import { ArrowsInSimple, ArrowsOutSimple, BookmarkSimple, Bug, CalendarBlank, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Flag, Lightning, Shapes, Tag, Trash, User, UserCircle, X } from '@phosphor-icons/react';
+ import {
+   useDeleteIssueMutation, useGetBoardQuery, useGetIssueQuery, useGetLabelsQuery, useGetProjectMembersQuery, useGetMyProjectsQuery,
+-  useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation,
++  useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation, useCreateLabelMutation,
+ } from '../app/api';
+ import type { Issue } from '../app/api';
+ import type { RootState } from '../app/store';
+-import { formatRelativeTime } from '../utils/issue-activity';
++import { apiError } from '../utils/api-error';
++import { formatRelativeTime, resolveMemberName } from '../utils/issue-activity';
+ import { useProjectRole } from '../hooks/useProjectRole';
+ import { useDocumentTitle } from '../hooks/useDocumentTitle';
+ import { ConfirmDialog } from '../components/issues/ConfirmDialog';
+@@ -86,20 +87,33 @@ function IssueDetailPage() {
+   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
+   const [confirming, setConfirming] = useState('');
+   const [failed, setFailed] = useState('');
++  const [heading, setHeading] = useState<{ id: string; text: string } | null>(null);
++  const [discard, setDiscard] = useState<{ then: () => void } | null>(null);
++  const [newLabel, setNewLabel] = useState('');
++  const [createLabel, addingLabel] = useCreateLabelMutation();
+ 
+   useDocumentTitle(issue ? `${issue.key} · ${issue.title}` : 'Issue');
+ 
+   const from = (location.state as { from?: string } | null)?.from;
+   const order = from && listOrder.includes(issueId) ? listOrder : board?.flatMap((c) => c.issues.map((i) => i.id)) ?? [];
+   const at = order.indexOf(issueId);
++  // Typed but unsaved text is never thrown away without asking.
++  const unsaved = (draft?.id === issueId && draft.text !== (issue?.description ?? ''))
++    || (heading?.id === issueId && heading.text !== issue?.title);
++  const guard = (then: () => void) => (unsaved ? setDiscard({ then }) : then());
+   const go = (step: number) => {
+     const next = order[at + step];
+-    setFailed('');
+-    setConfirming('');
+-    if (next) navigate(`/projects/${projectId}/issues/${next}`, { replace: true, state: location.state });
++    if (next) guard(() => {
++      setFailed('');
++      setConfirming('');
++      setNewLabel('');
++      navigate(`/projects/${projectId}/issues/${next}`, { replace: true, state: location.state });
++    });
+   };
+   // Back to wherever the card was opened from; a direct link falls back to the board.
+-  const close = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
++  const leave = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
++
++  const close = () => guard(leave);
+ 
+   useEffect(() => {
+     const el = dialog.current;
+@@ -125,7 +139,7 @@ function IssueDetailPage() {
+ 
+   const run = async (request: { unwrap: () => Promise<unknown> }) => {
+     setFailed('');
+-    try { await request.unwrap(); return true; } catch { setFailed('That change could not be saved.'); return false; }
++    try { await request.unwrap(); return true; } catch (err) { setFailed(apiError(err, 'That change could not be saved.')); return false; }
+   };
+   const save = (body: Record<string, unknown>) => run(updateIssue({ projectId, issueId, body }));
+ 
+@@ -174,7 +188,26 @@ function IssueDetailPage() {
+           <div className="is-body" key={issueId}>
+             <section className="is-top">
+               <div className="is-title">
+-              <h1>{issue.title}</h1>
++                {heading?.id !== issueId ? (
++                  <h1>
++                    {canWrite ? <button type="button" title="Edit title" onClick={() => setHeading({ id: issueId, text: issue.title })}>{issue.title}</button> : issue.title}
++                  </h1>
++                ) : (
++                  <form className="is-editor" onSubmit={async (e) => {
++                    e.preventDefault();
++                    const title = heading.text.trim();
++                    if (title && (title === issue.title || await save({ title }))) setHeading(null);
++                  }}>
++                    <input autoFocus aria-label="Title" maxLength={200} value={heading.text} aria-invalid={!heading.text.trim()}
++                      onChange={(e) => setHeading({ id: issueId, text: e.target.value })}
++                      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setHeading(null); } }} />
++                    <div className="is-actions">
++                      <small>{heading.text.trim() ? `${heading.text.length}/200` : 'A title is required.'}</small>
++                      <button type="button" onClick={() => setHeading(null)}>Cancel</button>
++                      <button type="submit" className="is-go" disabled={!heading.text.trim()}>Save</button>
++                    </div>
++                  </form>
++                )}
+               </div>
+               <div className="is-bar">
+                 <Pick label="Status" value={issue.status} disabled={!canWrite}
+@@ -194,7 +227,7 @@ function IssueDetailPage() {
+                 </button>
+               ) : (
+                 <form className="is-editor" onSubmit={async (e) => { e.preventDefault(); if (await save({ description: writing })) setDraft(null); }}>
+-                  <textarea autoFocus rows={4} aria-label="Description" placeholder="Describe the work, the goal and when it counts as done…" value={writing} onChange={(e) => setDraft({ id: issueId, text: e.target.value })} />
++                  <textarea autoFocus rows={4} aria-label="Description" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDraft(null); } }} placeholder="Describe the work, the goal and when it counts as done…" value={writing} onChange={(e) => setDraft({ id: issueId, text: e.target.value })} />
+                   <div className="is-actions">
+                     <button type="button" onClick={() => setDraft(null)}>Cancel</button>
+                     <button type="submit" className="is-go">Save</button>
+@@ -215,6 +248,9 @@ function IssueDetailPage() {
+               <div className="is-fields">
+                 <Pick label="Assignee" icon={<UserCircle size={14} weight="duotone" />} value={issue.assigneeId ?? ''} disabled={!canWrite} onPick={(v) => save({ assigneeId: v || null })}
+                   options={[{ value: '', label: 'Unassigned', mark: <User size={16} /> },
++                    // Someone who has since left the project still shows as the assignee.
++                    ...(issue.assigneeId && members.length && !members.some((m) => m.userId === issue.assigneeId)
++                      ? [{ value: issue.assigneeId, label: 'Former member', mark: <User size={16} /> }] : []),
+                     ...members.map((m) => ({ value: m.userId, label: m.user.name, mark: <i className="is-face">{m.user.name.slice(0, 1).toUpperCase()}</i> }))]} />
+                 <Pick label="Priority" icon={<Flag size={14} weight="duotone" />} value={issue.priority} disabled={!canWrite} onPick={(v) => save({ priority: v })}
+                   options={(['critical', 'high', 'medium', 'low'] as const).map((p) => {
+@@ -235,7 +271,15 @@ function IssueDetailPage() {
+                   <span><CalendarBlank size={14} weight="duotone" />Created</span>
+                   <p>{new Date(issue.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}<small>{formatRelativeTime(issue.createdAt)}</small></p>
+                 </div>
+-                {labels.length > 0 && (
++                <div className="is-field">
++                  <span><User size={14} weight="duotone" />Reporter</span>
++                  <p>{resolveMemberName(issue.reporterId, members)}</p>
++                </div>
++                <div className="is-field">
++                  <span><CalendarBlank size={14} weight="duotone" />Updated</span>
++                  <p>{formatRelativeTime(issue.updatedAt)}</p>
++                </div>
++                {(labels.length > 0 || canWrite) && (
+                   <div className="is-field">
+                     <span><Tag size={14} weight="duotone" />Labels</span>
+                     <div className="is-labels">
+@@ -245,6 +289,21 @@ function IssueDetailPage() {
+                           {l.name}
+                         </button>
+                       ))}
++                      {canWrite && (
++                        <form onSubmit={async (e) => {
++                          e.preventDefault();
++                          const name = newLabel.trim();
++                          if (!name || addingLabel.isLoading) return;
++                          setFailed('');
++                          try {
++                            const label = await createLabel({ projectId, name }).unwrap();
++                            setNewLabel('');
++                            await save({ labelIds: [...mine, label.id] });
++                          } catch (err) { setFailed(apiError(err, 'Could not add the label.')); }
++                        }}>
++                          <input aria-label="New label" placeholder="+ New label" maxLength={30} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
++                        </form>
++                      )}
+                     </div>
+                   </div>
+                 )}
+@@ -258,6 +317,11 @@ function IssueDetailPage() {
+           </div>
+         )}
+       </div>
++      {discard && (
++        <ConfirmDialog title="Discard your changes?" text="The text you typed hasn’t been saved." action="Discard" cancelLabel="Keep editing"
++          onCancel={() => setDiscard(null)}
++          onConfirm={() => { const { then } = discard; setDiscard(null); setDraft(null); setHeading(null); then(); }} />
++      )}
+       {issue && confirming === issueId && (
+         <ConfirmDialog title={`Delete ${issue.key}?`} text={`“${issue.title}” and its comments will be permanently deleted. This can’t be undone.`} action="Delete issue"
+           onCancel={() => setConfirming('')}
+diff --git a/frontend/src/pages/IssuesPage.tsx b/frontend/src/pages/IssuesPage.tsx
+index fb239f7..aec48ba 100644
+--- a/frontend/src/pages/IssuesPage.tsx
++++ b/frontend/src/pages/IssuesPage.tsx
+@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
+ import { Link, useNavigate, useParams } from 'react-router-dom';
+ import { useDispatch, useSelector } from 'react-redux';
+ import { ArrowRight, Bug, ChevronDown, RotateCcw, Search, SearchX, SignalHigh, SignalLow, SignalMedium, TriangleAlert, UserRound, X } from 'lucide-react';
+-import { api, useGetBoardQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
++import { api, useGetBoardQuery, useGetLabelsQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
+ import type { AppDispatch, RootState } from '../app/store';
+ import { useProjectRole } from '../hooks/useProjectRole';
+ import { useDocumentTitle } from '../hooks/useDocumentTitle';
+@@ -28,6 +28,14 @@ const EMPTY: Record<IssueStatus, string> = {
+ const PRIO_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
+ const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
+ type Tab = (typeof TABS)[number];
++const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
++const SORTS: Record<string, [string, ((a: Issue, b: Issue) => number) | undefined]> = {
++  '': ['Default order', undefined],
++  priority: ['Priority', (a, b) => RANK[a.priority] - RANK[b.priority]],
++  updated: ['Recently updated', (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
++  newest: ['Newest', (a, b) => b.createdAt.localeCompare(a.createdAt)],
++  title: ['Title A–Z', (a, b) => a.title.localeCompare(b.title)],
++};
+ 
+ function IssuesPage() {
+   useDocumentTitle('Issues');
+@@ -48,6 +56,11 @@ function IssuesPage() {
+   const [tab, setTab] = useState<Tab>('All');
+   const [query, setQuery] = useState('');
+   const [prio, setPrio] = useState('');
++  const [type, setType] = useState('');
++  const [assignee, setAssignee] = useState('');
++  const [label, setLabel] = useState('');
++  const [sort, setSort] = useState('');
++  const { data: labels = [] } = useGetLabelsQuery(projectId);
+   const [showDone, setShowDone] = useState(false);
+   const [landed, setLanded] = useState('');
+   const [toast, setToast] = useState<{ id: string; from: IssueStatus; to: IssueStatus } | null>(null);
+@@ -80,8 +93,13 @@ function IssuesPage() {
+     Unassigned: (i) => !i.assigneeId,
+   };
+   const needle = query.trim().toLowerCase();
+-  const filtering = tab !== 'All' || !!prio || !!needle;
+-  const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle)));
++  const refined = !!(type || assignee || label);
++  const filtering = tab !== 'All' || !!prio || !!needle || refined;
++  const clear = () => { setTab('All'); setPrio(''); setQuery(''); setType(''); setAssignee(''); setLabel(''); };
++  const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title} ${i.description ?? ''}`.toLowerCase().includes(needle))
++    && (!type || i.type === type) && (!assignee || (assignee === 'none' ? !i.assigneeId : i.assigneeId === assignee))
++    && (!label || !!i.labels?.some((l) => l.id === label)));
++  if (SORTS[sort][1]) visible.sort(SORTS[sort][1]);
+ 
+   // When no listed open issue is in the sprint, say it once above the list instead of on every row.
+   const openList = visible.filter((i) => i.status !== 'done');
+@@ -184,6 +202,34 @@ function IssuesPage() {
+         </div>
+       </header>
+ 
++      <div className="iss-filters" role="group" aria-label="Filter and sort">
++        <select aria-label="Type" data-on={type ? true : undefined} value={type} onChange={(e) => setType(e.target.value)}>
++          <option value="">All types</option>
++          <option value="task">Task</option>
++          <option value="bug">Bug</option>
++          <option value="story">Story</option>
++          <option value="epic">Epic</option>
++        </select>
++        <select aria-label="Assignee" data-on={assignee ? true : undefined} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
++          <option value="">Anyone</option>
++          <option value="none">Unassigned</option>
++          {members.map((m) => <option key={m.userId} value={m.userId}>{m.user.name}</option>)}
++        </select>
++        {labels.length > 0 && (
++          <select aria-label="Label" data-on={label ? true : undefined} value={label} onChange={(e) => setLabel(e.target.value)}>
++            <option value="">All labels</option>
++            {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
++          </select>
++        )}
++        {filtering && <button type="button" onClick={clear}>Clear filters</button>}
++        <label>
++          Sort
++          <select value={sort} data-on={sort ? true : undefined} onChange={(e) => setSort(e.target.value)}>
++            {Object.entries(SORTS).map(([value, [name]]) => <option key={value} value={value}>{name}</option>)}
++          </select>
++        </label>
++      </div>
++
+       <div className="iss-body">
+         {failed && <ErrorBanner message={failed} />}
+         {error && <ErrorBanner message="Failed to load issues. Try refreshing." />}
+@@ -194,7 +240,7 @@ function IssuesPage() {
+             <span><SearchX size={22} aria-hidden="true" /></span>
+             <h2>{needle ? `Nothing matches “${query.trim()}”` : prio ? `No ${prio} priority issues here` : 'Nothing in this view'}</h2>
+             <p>{all.length} {all.length === 1 ? 'issue is' : 'issues are'} hidden by your filters.</p>
+-            <button type="button" onClick={() => { setTab('All'); setPrio(''); setQuery(''); }}>Clear filters</button>
++            <button type="button" onClick={clear}>Clear filters</button>
+           </div>
+         )}
+ 
+@@ -204,11 +250,11 @@ function IssuesPage() {
+           </p>
+         )}
+ 
+-        {columns && !(filtering && visible.length === 0) && <div className="iss-list" key={`${tab}-${prio}`}>{ORDER.map((status) => {
++        {columns && !(filtering && visible.length === 0) && <div className="iss-list" key={`${tab}-${prio}-${type}-${assignee}-${label}-${sort}`}>{ORDER.map((status) => {
+           const list = visible.filter((i) => i.status === status);
+           if (filtering && !list.length) return null;
+           // Done stays folded unless it is being searched or holds the open issue.
+-          const open = status !== 'done' || showDone || !!needle || list.some((i) => i.id === issueId);
++          const open = status !== 'done' || showDone || !!needle || refined || list.some((i) => i.id === issueId);
+           return (
+             <section key={status} className="iss-group" data-status={status}>
+               <h2>
+diff --git a/frontend/src/pages/createIssue.css b/frontend/src/pages/createIssue.css
+index 359e5e0..484be56 100644
+--- a/frontend/src/pages/createIssue.css
++++ b/frontend/src/pages/createIssue.css
+@@ -38,3 +38,7 @@
+ .cpm.cim .cim-chip { font-size: 13px; font-weight: 400; color: #4a444a; }
+ .cpm.cim .cim-chip:has(:checked) { font-weight: 600; color: #221d21; }
+ .cpm.cim .cim-rows > .cim-long .cim-chip:first-of-type:has(input[type='radio']:checked) { font-weight: 500; color: #6f6a72; }
++
++.cim-hint { font-size: 12px; color: #77727c; }
++.cim-hint:empty { display: none; }
++.cim-hint[data-bad] { color: #a3233f; }
+diff --git a/frontend/src/pages/issueDetail.css b/frontend/src/pages/issueDetail.css
+index 5a9565e..6f0071b 100644
+--- a/frontend/src/pages/issueDetail.css
++++ b/frontend/src/pages/issueDetail.css
+@@ -197,3 +197,15 @@
+ .is .is-editor:focus-within { border-color: #a9566a; box-shadow: 0 0 0 4px rgba(124, 36, 56, 0.08), 0 10px 24px -12px rgba(124, 36, 56, 0.4); }
+ .is-side .is-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+ .is.is-wide .is-side .is-field:last-child:nth-child(odd) { grid-column: auto; }
++
++/* Editable title */
++.is h1 > button { width: calc(100% + 16px); margin: 0 -8px; padding: 2px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; }
++.is h1 > button:hover { background: var(--soft); }
++.is-editor input { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 0; border-bottom: 2px solid var(--wine); border-radius: 8px; outline: 0; background: #fbf6f7; font: 600 18px var(--font-sans); color: var(--ink); }
++.is-editor input[aria-invalid='true'] { border-bottom-color: #a3233f; }
++.is-actions { align-items: center; }
++.is-actions small { margin-right: auto; font-size: 12px; color: var(--muted); }
++.is-actions button:disabled { opacity: 0.5; }
++.is-labels input { width: 112px; padding: 2px 10px; border: 1px dashed #d5ccd0; border-radius: 6px; background: #fff; font: 500 12px var(--font-sans); color: var(--ink); }
++.is-labels input:focus { border-style: solid; border-color: var(--wine); outline: 0; }
++@media (max-width: 480px) { .is-editor input, .is-labels input { font-size: 16px; } }
+diff --git a/frontend/src/pages/issues.css b/frontend/src/pages/issues.css
+index ad08d6b..1a93784 100644
+--- a/frontend/src/pages/issues.css
++++ b/frontend/src/pages/issues.css
+@@ -731,3 +731,16 @@ html:has(.iss) #root .sb {
+ .iss .iss-group h2 button:disabled {
+   cursor: default;
+ }
++
++/* Second row: narrow the list down, then order it */
++.iss-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 10px; font-size: 13px; color: #5c5763; }
++.iss-filters select { height: 32px; max-width: 190px; padding: 0 8px; border: 1px solid #e4dcd8; border-radius: 8px; background: #fff; font: 500 12.5px var(--font-sans); color: #26232a; cursor: pointer; }
++.iss-filters select[data-on] { border-color: #c9929e; background: #fbf1f3; color: #7c2438; }
++.iss-filters select:focus-visible, .iss-filters button:focus-visible { outline: 2px solid #7c2438; outline-offset: 1px; }
++.iss-filters label { display: flex; align-items: center; gap: 6px; margin-left: auto; }
++.iss-filters button { height: 32px; padding: 0 8px; border: 0; background: none; font: 600 12.5px var(--font-sans); color: #7c2438; cursor: pointer; }
++@media (max-width: 700px) {
++  .iss-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .iss-filters select { width: 100%; max-width: none; min-height: 40px; }
++  .iss-filters label { margin: 0; }
++}
+diff --git a/frontend/src/utils/api-error.ts b/frontend/src/utils/api-error.ts
+new file mode 100644
+index 0000000..cfe97ba
+--- /dev/null
++++ b/frontend/src/utils/api-error.ts
+@@ -0,0 +1,7 @@
++// The backend's own explanation when it sends one (validation, permissions), otherwise the fallback.
++export function apiError(err: unknown, fallback: string): string {
++  const { status, data } = err as { status?: number | string; data?: { message?: string | string[] } };
++  if (status === 429) return 'Too many requests. Wait a minute, then try again.';
++  if (status === 'FETCH_ERROR') return 'Can’t reach the server. Check your connection and try again.';
++  return [data?.message].flat()[0] ?? fallback;
++}

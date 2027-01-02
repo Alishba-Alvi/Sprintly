@@ -4,11 +4,12 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowsInSimple, ArrowsOutSimple, BookmarkSimple, Bug, CalendarBlank, CaretDoubleUp, CaretDown, CaretUp, Check, CheckSquare, Circle, Equals, Flag, Lightning, Shapes, Tag, Trash, User, UserCircle, X } from '@phosphor-icons/react';
 import {
   useDeleteIssueMutation, useGetBoardQuery, useGetIssueQuery, useGetLabelsQuery, useGetProjectMembersQuery, useGetMyProjectsQuery,
-  useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation,
+  useListIssuesQuery, useTransitionIssueMutation, useUpdateIssueMutation, useCreateLabelMutation,
 } from '../app/api';
 import type { Issue } from '../app/api';
 import type { RootState } from '../app/store';
-import { formatRelativeTime } from '../utils/issue-activity';
+import { apiError } from '../utils/api-error';
+import { formatRelativeTime, resolveMemberName } from '../utils/issue-activity';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ConfirmDialog } from '../components/issues/ConfirmDialog';
@@ -86,20 +87,33 @@ function IssueDetailPage() {
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
   const [confirming, setConfirming] = useState('');
   const [failed, setFailed] = useState('');
+  const [heading, setHeading] = useState<{ id: string; text: string } | null>(null);
+  const [discard, setDiscard] = useState<{ then: () => void } | null>(null);
+  const [newLabel, setNewLabel] = useState('');
+  const [createLabel, addingLabel] = useCreateLabelMutation();
 
   useDocumentTitle(issue ? `${issue.key} · ${issue.title}` : 'Issue');
 
   const from = (location.state as { from?: string } | null)?.from;
   const order = from && listOrder.includes(issueId) ? listOrder : board?.flatMap((c) => c.issues.map((i) => i.id)) ?? [];
   const at = order.indexOf(issueId);
+  // Typed but unsaved text is never thrown away without asking.
+  const unsaved = (draft?.id === issueId && draft.text !== (issue?.description ?? ''))
+    || (heading?.id === issueId && heading.text !== issue?.title);
+  const guard = (then: () => void) => (unsaved ? setDiscard({ then }) : then());
   const go = (step: number) => {
     const next = order[at + step];
-    setFailed('');
-    setConfirming('');
-    if (next) navigate(`/projects/${projectId}/issues/${next}`, { replace: true, state: location.state });
+    if (next) guard(() => {
+      setFailed('');
+      setConfirming('');
+      setNewLabel('');
+      navigate(`/projects/${projectId}/issues/${next}`, { replace: true, state: location.state });
+    });
   };
   // Back to wherever the card was opened from; a direct link falls back to the board.
-  const close = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
+  const leave = () => (location.key === 'default' ? navigate(`/projects/${projectId}/board`) : navigate(-1));
+
+  const close = () => guard(leave);
 
   useEffect(() => {
     const el = dialog.current;
@@ -125,7 +139,7 @@ function IssueDetailPage() {
 
   const run = async (request: { unwrap: () => Promise<unknown> }) => {
     setFailed('');
-    try { await request.unwrap(); return true; } catch { setFailed('That change could not be saved.'); return false; }
+    try { await request.unwrap(); return true; } catch (err) { setFailed(apiError(err, 'That change could not be saved.')); return false; }
   };
   const save = (body: Record<string, unknown>) => run(updateIssue({ projectId, issueId, body }));
 
@@ -174,7 +188,26 @@ function IssueDetailPage() {
           <div className="is-body" key={issueId}>
             <section className="is-top">
               <div className="is-title">
-              <h1>{issue.title}</h1>
+                {heading?.id !== issueId ? (
+                  <h1>
+                    {canWrite ? <button type="button" title="Edit title" onClick={() => setHeading({ id: issueId, text: issue.title })}>{issue.title}</button> : issue.title}
+                  </h1>
+                ) : (
+                  <form className="is-editor" onSubmit={async (e) => {
+                    e.preventDefault();
+                    const title = heading.text.trim();
+                    if (title && (title === issue.title || await save({ title }))) setHeading(null);
+                  }}>
+                    <input autoFocus aria-label="Title" maxLength={200} value={heading.text} aria-invalid={!heading.text.trim()}
+                      onChange={(e) => setHeading({ id: issueId, text: e.target.value })}
+                      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setHeading(null); } }} />
+                    <div className="is-actions">
+                      <small>{heading.text.trim() ? `${heading.text.length}/200` : 'A title is required.'}</small>
+                      <button type="button" onClick={() => setHeading(null)}>Cancel</button>
+                      <button type="submit" className="is-go" disabled={!heading.text.trim()}>Save</button>
+                    </div>
+                  </form>
+                )}
               </div>
               <div className="is-bar">
                 <Pick label="Status" value={issue.status} disabled={!canWrite}
@@ -194,7 +227,7 @@ function IssueDetailPage() {
                 </button>
               ) : (
                 <form className="is-editor" onSubmit={async (e) => { e.preventDefault(); if (await save({ description: writing })) setDraft(null); }}>
-                  <textarea autoFocus rows={4} aria-label="Description" placeholder="Describe the work, the goal and when it counts as done…" value={writing} onChange={(e) => setDraft({ id: issueId, text: e.target.value })} />
+                  <textarea autoFocus rows={4} aria-label="Description" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDraft(null); } }} placeholder="Describe the work, the goal and when it counts as done…" value={writing} onChange={(e) => setDraft({ id: issueId, text: e.target.value })} />
                   <div className="is-actions">
                     <button type="button" onClick={() => setDraft(null)}>Cancel</button>
                     <button type="submit" className="is-go">Save</button>
@@ -215,6 +248,9 @@ function IssueDetailPage() {
               <div className="is-fields">
                 <Pick label="Assignee" icon={<UserCircle size={14} weight="duotone" />} value={issue.assigneeId ?? ''} disabled={!canWrite} onPick={(v) => save({ assigneeId: v || null })}
                   options={[{ value: '', label: 'Unassigned', mark: <User size={16} /> },
+                    // Someone who has since left the project still shows as the assignee.
+                    ...(issue.assigneeId && members.length && !members.some((m) => m.userId === issue.assigneeId)
+                      ? [{ value: issue.assigneeId, label: 'Former member', mark: <User size={16} /> }] : []),
                     ...members.map((m) => ({ value: m.userId, label: m.user.name, mark: <i className="is-face">{m.user.name.slice(0, 1).toUpperCase()}</i> }))]} />
                 <Pick label="Priority" icon={<Flag size={14} weight="duotone" />} value={issue.priority} disabled={!canWrite} onPick={(v) => save({ priority: v })}
                   options={(['critical', 'high', 'medium', 'low'] as const).map((p) => {
@@ -235,7 +271,15 @@ function IssueDetailPage() {
                   <span><CalendarBlank size={14} weight="duotone" />Created</span>
                   <p>{new Date(issue.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}<small>{formatRelativeTime(issue.createdAt)}</small></p>
                 </div>
-                {labels.length > 0 && (
+                <div className="is-field">
+                  <span><User size={14} weight="duotone" />Reporter</span>
+                  <p>{resolveMemberName(issue.reporterId, members)}</p>
+                </div>
+                <div className="is-field">
+                  <span><CalendarBlank size={14} weight="duotone" />Updated</span>
+                  <p>{formatRelativeTime(issue.updatedAt)}</p>
+                </div>
+                {(labels.length > 0 || canWrite) && (
                   <div className="is-field">
                     <span><Tag size={14} weight="duotone" />Labels</span>
                     <div className="is-labels">
@@ -245,6 +289,21 @@ function IssueDetailPage() {
                           {l.name}
                         </button>
                       ))}
+                      {canWrite && (
+                        <form onSubmit={async (e) => {
+                          e.preventDefault();
+                          const name = newLabel.trim();
+                          if (!name || addingLabel.isLoading) return;
+                          setFailed('');
+                          try {
+                            const label = await createLabel({ projectId, name }).unwrap();
+                            setNewLabel('');
+                            await save({ labelIds: [...mine, label.id] });
+                          } catch (err) { setFailed(apiError(err, 'Could not add the label.')); }
+                        }}>
+                          <input aria-label="New label" placeholder="+ New label" maxLength={30} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
+                        </form>
+                      )}
                     </div>
                   </div>
                 )}
@@ -258,6 +317,11 @@ function IssueDetailPage() {
           </div>
         )}
       </div>
+      {discard && (
+        <ConfirmDialog title="Discard your changes?" text="The text you typed hasn’t been saved." action="Discard" cancelLabel="Keep editing"
+          onCancel={() => setDiscard(null)}
+          onConfirm={() => { const { then } = discard; setDiscard(null); setDraft(null); setHeading(null); then(); }} />
+      )}
       {issue && confirming === issueId && (
         <ConfirmDialog title={`Delete ${issue.key}?`} text={`“${issue.title}” and its comments will be permanently deleted. This can’t be undone.`} action="Delete issue"
           onCancel={() => setConfirming('')}

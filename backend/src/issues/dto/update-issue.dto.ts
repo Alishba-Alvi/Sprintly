@@ -1,8 +1,13 @@
-import { IsString, IsIn, MinLength, MaxLength, IsOptional, IsUUID } from 'class-validator';
+import { IsString, IsIn, MinLength, MaxLength, IsOptional, IsUUID, ValidateIf } from 'class-validator';
+import { Transform } from 'class-transformer';
 import type { IssueType, IssuePriority } from '../issue.entity';
 
+// Unlike IsOptional, this still validates null: these columns cannot be cleared.
+const ifSent = () => ValidateIf((_, value) => value !== undefined);
+
 export class UpdateIssueDto {
-  @IsOptional()
+  @ifSent()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MinLength(1)
   @MaxLength(200)
@@ -12,11 +17,11 @@ export class UpdateIssueDto {
   @IsString()
   description?: string;
 
-  @IsOptional()
+  @ifSent()
   @IsIn(['task', 'bug', 'story', 'epic'])
   type?: IssueType;
 
-  @IsOptional()
+  @ifSent()
   @IsIn(['low', 'medium', 'high', 'critical'])
   priority?: IssuePriority;
 

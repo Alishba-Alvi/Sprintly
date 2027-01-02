@@ -97,8 +97,8 @@ function CreateIssuePage() {
       const result = await createIssue({
         projectId: projectId!,
         body: {
-          title,
-          description: description || undefined,
+          title: title.trim(),
+          description: description.trim() || undefined,
           type,
           priority,
           epicId: type !== 'epic' && epicId ? epicId : undefined,
@@ -139,7 +139,11 @@ function CreateIssuePage() {
 
               <label className="cpm-field">
                 <span>Title</span>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="What needs doing?" autoComplete="off" required />
+                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="What needs doing?" autoComplete="off" required
+                  aria-invalid={title !== '' && !title.trim()} aria-describedby="cim-title-hint" />
+                <small id="cim-title-hint" className="cim-hint" data-bad={title !== '' && !title.trim() ? true : undefined}>
+                  {title !== '' && !title.trim() ? 'A title can’t be only spaces.' : title.length > 150 ? `${title.length}/200` : ''}
+                </small>
               </label>
 
               <label className="cpm-field">

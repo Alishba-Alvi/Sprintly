@@ -24,7 +24,8 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const me = user?.id;
   const { data: members } = useGetProjectMembersQuery(projectId);
   const comments = useListCommentsQuery({ projectId, issueId, page: 1, limit: 100 });
-  const activity = useListActivityQuery({ projectId, issueId, page: 1, limit: 20 });
+  const [depth, setDepth] = useState(20);
+  const activity = useListActivityQuery({ projectId, issueId, page: 1, limit: depth });
   const [create, creating] = useCreateCommentMutation();
   const [update] = useUpdateCommentMutation();
   const [remove] = useDeleteCommentMutation();
@@ -36,6 +37,7 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
   const box = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState<string[]>([]);
 
+  const shownTab = history ? activity : comments;
   const events = activity.currentData?.total ?? 0;
   const notes = comments.currentData?.total ?? 0;
   const items = (history
@@ -107,7 +109,16 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
 
       <ol>
         {!history && comments.currentData && !notes && <li className="cv-empty"><ChatCircleDots size={34} weight="duotone" />It’s quiet here. Start the conversation!</li>}
-        {items.length > 0 && items.length < (history ? events : notes) && <li className="cv-more">Showing the latest {items.length} of {history ? events : notes}</li>}
+        {shownTab.isFetching && !shownTab.currentData && <li className="cv-wait" aria-label="Loading"><i /><i /><i /></li>}
+        {shownTab.isError && (
+          <li className="cv-fail" role="alert">Couldn’t load {history ? 'the history' : 'comments'}. <button type="button" onClick={() => void shownTab.refetch()}>Try again</button></li>
+        )}
+        {items.length > 0 && items.length < (history ? events : notes) && (
+          <li className="cv-more">
+            Showing the latest {items.length} of {history ? events : notes}
+            {history && depth < 100 && <> · <button type="button" onClick={() => setDepth(Math.min(depth + 40, 100))}>Show older</button></>}
+          </li>
+        )}
         {items.map(({ at, comment, event }, i) => {
           const divider = (i === 0 || day(items[i - 1].at) !== day(at)) && <li className="cv-day">{day(at)}</li>;
           if (event) {
@@ -126,7 +137,9 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
             const who = resolveMemberName(event.actorId, members);
             const what = event.action === 'created' ? 'created this'
               : event.action === 'status_changed' ? `moved this to ${status(event.toValue)}`
-              : event.action === 'assigned' ? (event.toValue ? `assigned ${resolveMemberName(event.toValue, members)}` : 'removed the assignee')
+              : event.action === 'assigned' ? (!event.toValue ? `unassigned ${resolveMemberName(event.fromValue, members)}`
+                : event.fromValue ? `reassigned this from ${resolveMemberName(event.fromValue, members)} to ${resolveMemberName(event.toValue, members)}`
+                : `assigned ${resolveMemberName(event.toValue, members)}`)
               : 'updated this';
             const Icon = event.action === 'created' ? Sparkle : event.action === 'status_changed' ? ArrowsLeftRight : event.action === 'assigned' ? UserPlus : PencilSimple;
             return (
@@ -173,11 +186,11 @@ export function Conversation({ projectId, issueId, canWrite, isLead }: { project
           {failed && <p role="alert">{failed}</p>}
           {editing && <p className="cv-editing">Editing message <button type="button" onClick={() => { setEditing(null); setText(''); }}>Cancel</button></p>}
           <div className="cv-box">
-            <textarea ref={box} rows={1} aria-label="Comment" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)}
+            <textarea ref={box} rows={1} maxLength={5000} aria-label="Comment" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
             <button type="submit" aria-label={editing ? 'Save comment' : 'Send comment'} disabled={!text.trim() || creating.isLoading}><PaperPlaneRight size={16} weight="fill" /></button>
           </div>
-          <p className="cv-hint">Enter to send · Shift + Enter for a new line</p>
+          <p className="cv-hint">{text.length > 4500 ? `${text.length}/5000 characters` : 'Enter to send · Shift + Enter for a new line'}</p>
         </form>
       )}
       {doomed && (

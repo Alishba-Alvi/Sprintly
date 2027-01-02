@@ -1,7 +1,10 @@
 import { IsString, IsIn, MinLength, MaxLength, IsOptional, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
 import type { IssueType, IssuePriority } from '../issue.entity';
 
 export class CreateIssueDto {
+  // Trimmed first, so a title of only spaces counts as empty.
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MinLength(1)
   @MaxLength(200)

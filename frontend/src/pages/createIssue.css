@@ -38,3 +38,7 @@
 .cpm.cim .cim-chip { font-size: 13px; font-weight: 400; color: #4a444a; }
 .cpm.cim .cim-chip:has(:checked) { font-weight: 600; color: #221d21; }
 .cpm.cim .cim-rows > .cim-long .cim-chip:first-of-type:has(input[type='radio']:checked) { font-weight: 500; color: #6f6a72; }
+
+.cim-hint { font-size: 12px; color: #77727c; }
+.cim-hint:empty { display: none; }
+.cim-hint[data-bad] { color: #a3233f; }

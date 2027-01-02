@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { ArrowRight, Bug, ChevronDown, RotateCcw, Search, SearchX, SignalHigh, SignalLow, SignalMedium, TriangleAlert, UserRound, X } from 'lucide-react';
-import { api, useGetBoardQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
+import { api, useGetBoardQuery, useGetLabelsQuery, useGetProjectMembersQuery, useListSprintsQuery, useTransitionIssueMutation, useUpdateIssueMutation, type Issue } from '../app/api';
 import type { AppDispatch, RootState } from '../app/store';
 import { useProjectRole } from '../hooks/useProjectRole';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -28,6 +28,14 @@ const EMPTY: Record<IssueStatus, string> = {
 const PRIO_ICON = { low: SignalLow, medium: SignalMedium, high: SignalHigh, critical: TriangleAlert };
 const TABS = ['All', 'Mine', 'Bugs', 'Unassigned'] as const;
 type Tab = (typeof TABS)[number];
+const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+const SORTS: Record<string, [string, ((a: Issue, b: Issue) => number) | undefined]> = {
+  '': ['Default order', undefined],
+  priority: ['Priority', (a, b) => RANK[a.priority] - RANK[b.priority]],
+  updated: ['Recently updated', (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
+  newest: ['Newest', (a, b) => b.createdAt.localeCompare(a.createdAt)],
+  title: ['Title A–Z', (a, b) => a.title.localeCompare(b.title)],
+};
 
 function IssuesPage() {
   useDocumentTitle('Issues');
@@ -48,6 +56,11 @@ function IssuesPage() {
   const [tab, setTab] = useState<Tab>('All');
   const [query, setQuery] = useState('');
   const [prio, setPrio] = useState('');
+  const [type, setType] = useState('');
+  const [assignee, setAssignee] = useState('');
+  const [label, setLabel] = useState('');
+  const [sort, setSort] = useState('');
+  const { data: labels = [] } = useGetLabelsQuery(projectId);
   const [showDone, setShowDone] = useState(false);
   const [landed, setLanded] = useState('');
   const [toast, setToast] = useState<{ id: string; from: IssueStatus; to: IssueStatus } | null>(null);
@@ -80,8 +93,13 @@ function IssuesPage() {
     Unassigned: (i) => !i.assigneeId,
   };
   const needle = query.trim().toLowerCase();
-  const filtering = tab !== 'All' || !!prio || !!needle;
-  const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title}`.toLowerCase().includes(needle)));
+  const refined = !!(type || assignee || label);
+  const filtering = tab !== 'All' || !!prio || !!needle || refined;
+  const clear = () => { setTab('All'); setPrio(''); setQuery(''); setType(''); setAssignee(''); setLabel(''); };
+  const visible = all.filter((i) => inTab[tab](i) && (!prio || i.priority === prio) && (!needle || `${i.key} ${i.title} ${i.description ?? ''}`.toLowerCase().includes(needle))
+    && (!type || i.type === type) && (!assignee || (assignee === 'none' ? !i.assigneeId : i.assigneeId === assignee))
+    && (!label || !!i.labels?.some((l) => l.id === label)));
+  if (SORTS[sort][1]) visible.sort(SORTS[sort][1]);
 
   // When no listed open issue is in the sprint, say it once above the list instead of on every row.
   const openList = visible.filter((i) => i.status !== 'done');
@@ -184,6 +202,34 @@ function IssuesPage() {
         </div>
       </header>
 
+      <div className="iss-filters" role="group" aria-label="Filter and sort">
+        <select aria-label="Type" data-on={type ? true : undefined} value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">All types</option>
+          <option value="task">Task</option>
+          <option value="bug">Bug</option>
+          <option value="story">Story</option>
+          <option value="epic">Epic</option>
+        </select>
+        <select aria-label="Assignee" data-on={assignee ? true : undefined} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+          <option value="">Anyone</option>
+          <option value="none">Unassigned</option>
+          {members.map((m) => <option key={m.userId} value={m.userId}>{m.user.name}</option>)}
+        </select>
+        {labels.length > 0 && (
+          <select aria-label="Label" data-on={label ? true : undefined} value={label} onChange={(e) => setLabel(e.target.value)}>
+            <option value="">All labels</option>
+            {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        )}
+        {filtering && <button type="button" onClick={clear}>Clear filters</button>}
+        <label>
+          Sort
+          <select value={sort} data-on={sort ? true : undefined} onChange={(e) => setSort(e.target.value)}>
+            {Object.entries(SORTS).map(([value, [name]]) => <option key={value} value={value}>{name}</option>)}
+          </select>
+        </label>
+      </div>
+
       <div className="iss-body">
         {failed && <ErrorBanner message={failed} />}
         {error && <ErrorBanner message="Failed to load issues. Try refreshing." />}
@@ -194,7 +240,7 @@ function IssuesPage() {
             <span><SearchX size={22} aria-hidden="true" /></span>
             <h2>{needle ? `Nothing matches “${query.trim()}”` : prio ? `No ${prio} priority issues here` : 'Nothing in this view'}</h2>
             <p>{all.length} {all.length === 1 ? 'issue is' : 'issues are'} hidden by your filters.</p>
-            <button type="button" onClick={() => { setTab('All'); setPrio(''); setQuery(''); }}>Clear filters</button>
+            <button type="button" onClick={clear}>Clear filters</button>
           </div>
         )}
 
@@ -204,11 +250,11 @@ function IssuesPage() {
           </p>
         )}
 
-        {columns && !(filtering && visible.length === 0) && <div className="iss-list" key={`${tab}-${prio}`}>{ORDER.map((status) => {
+        {columns && !(filtering && visible.length === 0) && <div className="iss-list" key={`${tab}-${prio}-${type}-${assignee}-${label}-${sort}`}>{ORDER.map((status) => {
           const list = visible.filter((i) => i.status === status);
           if (filtering && !list.length) return null;
           // Done stays folded unless it is being searched or holds the open issue.
-          const open = status !== 'done' || showDone || !!needle || list.some((i) => i.id === issueId);
+          const open = status !== 'done' || showDone || !!needle || refined || list.some((i) => i.id === issueId);
           return (
             <section key={status} className="iss-group" data-status={status}>
               <h2>
