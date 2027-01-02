@@ -474,3 +474,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ov .ov-table .ov-more svg { transition: none; }
 }
+
+.ov .ov-table .ov-more { color: #2b262e; font-weight: 500; }
+.ov .ov-table .ov-more:hover { background: #f1f1f3; }

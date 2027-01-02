@@ -609,7 +609,7 @@ export default function Overview() {
                   aria-expanded={all}
                   onClick={() => setAll(!all)}
                 >
-                  {all ? 'Show less' : `Show all ${rowsList.length}`}
+                  {all ? 'Show less' : `Show ${rowsList.length - 8} more ${rowsList.length - 8 === 1 ? 'task' : 'tasks'}`}
                 <ChevronDown size={14} aria-hidden="true" />
                 </button>
               )}
