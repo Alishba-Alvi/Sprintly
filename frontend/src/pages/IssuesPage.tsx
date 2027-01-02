@@ -225,9 +225,6 @@ function IssuesPage() {
             <div aria-hidden="true">
               {(['done', 'in_review', 'in_progress', 'to_do'] as const).map((k) => <i key={k} data-status={k} style={{ flexGrow: all.filter((i) => i.status === k).length }} />)}
             </div>
-            <ul>
-              {(['done', 'in_review', 'in_progress', 'to_do'] as const).map((k) => <li key={k} data-status={k}>{STATUS_LABELS[k]} <b>{all.filter((i) => i.status === k).length}</b></li>)}
-            </ul>
           </section>
         );
       })()}
