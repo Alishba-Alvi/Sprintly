@@ -29,6 +29,9 @@ export type IssuePriority = 'low' | 'medium' | 'high' | 'critical';
 // trivial size.
 @Index('IDX_issue_projectId_status', ['projectId', 'status'])
 export class Issue {
+  @Column({ type: 'int', nullable: true })
+  storyPoints!: number | null;
+
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 

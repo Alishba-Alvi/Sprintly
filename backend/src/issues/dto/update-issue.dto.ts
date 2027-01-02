@@ -6,6 +6,10 @@ import type { IssueType, IssuePriority } from '../issue.entity';
 const ifSent = () => ValidateIf((_, value) => value !== undefined);
 
 export class UpdateIssueDto {
+  @IsOptional()
+  @IsIn([1, 2, 3, 5, 8, 13])
+  storyPoints?: number | null;
+
   @ifSent()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()

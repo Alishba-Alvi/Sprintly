@@ -28,3 +28,4 @@
 .spm-error { color: #a3233f; font-size: 13px; }
 .spm-empty { color: var(--text-secondary); font-size: 13px; }
 .bl-head .spm-open ~ .bl-new { margin-left: 0; }
+.spm-load { width: 100%; }

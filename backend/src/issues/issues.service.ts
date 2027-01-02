@@ -153,6 +153,8 @@ export class IssuesService {
         await this.validateEpicLink(manager, projectId, dto.epicId, finalType, issue.id);
       }
 
+      if (dto.storyPoints !== undefined) issue.storyPoints = dto.storyPoints;
+
       if (dto.sprintId) {
         const sprint = await manager.findOneBy(Sprint, { id: dto.sprintId, projectId });
         if (!sprint || sprint.status === 'completed') {

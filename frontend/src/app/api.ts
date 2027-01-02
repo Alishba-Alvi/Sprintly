@@ -65,6 +65,7 @@ export interface Sprint {
 }
 
 export interface Issue {
+  storyPoints?: number | null
   sprintId: string | null
   id: string
   projectId: string

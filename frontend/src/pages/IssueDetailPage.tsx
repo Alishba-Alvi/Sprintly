@@ -257,6 +257,8 @@ function IssueDetailPage() {
                     const [Icon, color] = PRIORITIES[p];
                     return { value: p, label: cap(p), mark: <Icon size={15} weight="bold" color={color} /> };
                   })} />
+                <Pick label="Points" icon={<Flag size={14} weight="duotone" />} value={String(issue.storyPoints ?? '')} disabled={!canWrite} onPick={(v) => save({ storyPoints: v ? Number(v) : null })}
+                  options={['', '1', '2', '3', '5', '8', '13'].map((n) => ({ value: n, label: n || 'Not estimated', mark: <Circle size={15} /> }))} />
                 <Pick label="Type" icon={<Shapes size={14} weight="duotone" />} value={issue.type} disabled={!canWrite} onPick={(v) => save({ type: v })}
                   options={(['task', 'bug', 'story', 'epic'] as const).map((t) => {
                     const Icon = TYPES[t];

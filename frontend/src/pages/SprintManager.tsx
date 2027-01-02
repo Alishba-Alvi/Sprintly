@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useGetMyProjectsQuery, useListSprintsQuery, useManageSprintMutation, useUpdateProjectMutation, type Issue, type Sprint } from '../app/api';
+import { useGetMyProjectsQuery, useGetProjectMembersQuery, useListSprintsQuery, useManageSprintMutation, useUpdateProjectMutation, type Issue, type Sprint } from '../app/api';
 import './sprintManager.css';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -25,6 +25,14 @@ export function SprintManager({ projectId, issues, canManage }: { projectId: str
   const values = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 
   const day = (d: string) => new Date(`${d}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const { data: members = [] } = useGetProjectMembersQuery(projectId);
+  const points = (list: Issue[]) => list.reduce((sum, i) => sum + (i.storyPoints ?? 0), 0);
+  const workload = (list: Issue[]) => [...new Set(list.map((i) => i.assigneeId))].map((id) => {
+    const mine = list.filter((i) => i.assigneeId === id);
+    const name = members.find((x) => x.userId === id)?.user.name ?? 'Unassigned';
+    return `${name}: ${mine.length} ${mine.length === 1 ? 'task' : 'tasks'}, ${points(mine)} pts`;
+  });
+
   const card = (s: Sprint) => {
     const list = issues.filter((i) => i.sprintId === s.id);
     const done = list.filter((i) => i.status === 'done').length;
@@ -48,13 +56,14 @@ export function SprintManager({ projectId, issues, canManage }: { projectId: str
               <small>{day(s.startDate)} to {day(s.endDate)}{s.description ? ` · ${s.description}` : ''}</small>
             </div>
             <div className="spm-count">
-              {s.status === 'completed' ? <small>{done} completed</small> : (
+              {s.status === 'completed' ? <small>{done} completed · {points(list.filter((i) => i.status === 'done'))} pts</small> : (
                 <>
                   <progress value={done} max={list.length || 1} aria-label={`${s.name} progress`} />
-                  <small>{done} done · {left} left{late > 0 && <em> · {late} overdue</em>}</small>
+                  <small>{done} done · {left} left · {points(list)} pts{late > 0 && <em> · {late} overdue</em>}</small>
                 </>
               )}
             </div>
+            {s.status !== 'completed' && list.length > 0 && <small className="spm-load">{workload(list).join(' · ')}</small>}
             {canManage && (
               <div className="spm-actions">
                 {s.status !== 'completed' && <button type="button" onClick={() => setEditing(s.id)}>Edit</button>}
