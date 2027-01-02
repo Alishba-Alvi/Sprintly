@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import {
@@ -77,6 +78,32 @@ export default function Overview() {
   }, [note])
   const [mineOnly, setMineOnly] = useState(false)
   const [all, setAll] = useState(false)
+  const tableBox = useRef<HTMLDivElement>(null)
+  const sliding = useRef(false)
+  function toggleAll() {
+    const box = tableBox.current
+    if (!box || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setAll(!all)
+    if (sliding.current) return
+    sliding.current = true
+    const from = box.offsetHeight
+    let to: number
+    if (all) {
+      // Closing: keep the extra rows on screen until the slide has finished.
+      const extra = [...box.querySelectorAll<HTMLElement>('tbody tr')].slice(8)
+      to = from - extra.reduce((sum, row) => sum + row.offsetHeight, 0)
+    } else {
+      flushSync(() => setAll(true))
+      to = box.offsetHeight
+    }
+    box.style.overflow = 'hidden'
+    const slide = box.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 300, easing: 'ease-in-out', fill: 'forwards' })
+    slide.onfinish = () => {
+      if (all) flushSync(() => setAll(false))
+      slide.cancel()
+      box.style.overflow = ''
+      sliding.current = false
+    }
+  }
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000)
@@ -511,6 +538,7 @@ export default function Overview() {
                   </button>
                 </span>
               </h2>
+              <div ref={tableBox}>
               <table>
                 <thead>
                   <tr>
@@ -593,6 +621,7 @@ export default function Overview() {
                   ))}
                 </tbody>
               </table>
+              </div>
               {!rowsList.length && (
                 <p className="ov-none">
                   {mineOnly
@@ -607,7 +636,7 @@ export default function Overview() {
                   type="button"
                   className="ov-more"
                   aria-expanded={all}
-                  onClick={() => setAll(!all)}
+                  onClick={toggleAll}
                 >
                   {all ? 'Show less' : `Show ${rowsList.length - 8} more ${rowsList.length - 8 === 1 ? 'task' : 'tasks'}`}
                 <ChevronDown size={14} aria-hidden="true" />
